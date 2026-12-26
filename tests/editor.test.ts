@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deleteKey, keyTimes, moveBall, moveBoundary, moveKey, movePlayer, putTouch, setBallHeight, toggleSharp, verify } from "../lib/editor/edit";
+import { deleteKey, keyTimes, moveBall, moveBoundary, moveKey, movePlayer, putFace, putTouch, removeFace, setBallHeight, timeFace, toggleSharp, verify } from "../lib/editor/edit";
 import { checkGoal } from "../lib/engine/checks";
 import { compileGoal } from "../lib/engine/compile";
 import { formatGoal } from "../lib/goals/format";
@@ -97,4 +97,38 @@ describe("official clips", () => {
     expect(clipUrl(get("rakitic-2018"))).toBeUndefined();
     expect(clipUrl(get("roberto-carlos-1997"))).toBeUndefined();
   });
+});
+
+describe("which way a player faces", () => {
+  const g = get("neymar-2011");
+  const facing = (q: typeof g, t: number) => compileGoal(q).players.find((p) => p.data.id === "scorer")!.frame(t).facing;
+  const apart = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+
+  it("turns to the direction it is given, and only for that stretch", () => {
+    const next = putFace(g, "scorer", 5, 90);
+    expect(apart(facing(next, 5), 0)).toBeLessThan(0.1);
+    expect(facing(next, 3)).toBe(facing(g, 3));
+    expect(apart(facing(next, 7), facing(g, 7))).toBeLessThan(0.05);
+  });
+  it("follows the ball when told to, whichever way they run", () => {
+    const next = compileGoal(putFace(g, "scorer", 3, "ball"));
+    const [f, b] = [next.players.find((p) => p.data.id === "scorer")!, next.ball(3.5)];
+    const p = f.position(3.5);
+    expect(apart(f.frame(3.5).facing, Math.atan2(b.y - p.y, b.x - p.x))).toBeLessThan(0.3);
+  });
+  it("keeps stretches apart, and goes back to normal when removed", () => {
+    const two = putFace(putFace(g, "scorer", 3, 0), "scorer", 5, "ball");
+    const faces = timeFace(two, "scorer", 0, 1, 9).players.find((p) => p.id === "scorer")!.faces!;
+    expect(faces[0].to).toBeLessThan(faces[1].from);
+    expect(removeFace(removeFace(two, "scorer", 1), "scorer", 0).players).toEqual(g.players);
+  });
+});
+
+it("Bergkamp faces the pass, then spins anticlockwise towards goal", () => {
+  const p = compileGoal(get("bergkamp-2002")).players.find((q) => q.data.id === "scorer")!;
+  const [taking, half, away] = [2.8, 3.4, 3.9].map((t) => p.frame(t).facing);
+  expect(Math.sin(taking)).toBeGreaterThan(0);
+  expect(half).toBeLessThan(taking);
+  expect(away).toBeLessThan(half);
+  expect(Math.sin(away)).toBeLessThan(-0.5);
 });

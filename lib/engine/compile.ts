@@ -68,7 +68,9 @@ function compilePlayer(
     const facingTo = events.find((e) => e.towards && isGesture(e.type) && t >= e.t && t <= e.t + (e.duration ?? DEFAULT_DURATION[e.type]))?.towards;
     const after = celebrates && t > ball.goalTime + 0.3;
     const standing = facingTo ? Math.atan2(facingTo[1] - p.y, facingTo[0] - p.x) : after ? angle : toBall;
-    const target = v > (after ? 1.4 : watchBelow) ? Math.atan2(vy, vx) : standing;
+    const face = data.faces?.find((s) => t >= s.from && t <= s.to);
+    const set = face && (face.at === "ball" ? toBall : ((face.at - 90) * Math.PI) / 180);
+    const target = set ?? (v > (after ? 1.4 : watchBelow) ? Math.atan2(vy, vx) : standing);
 
     const turn = events.find((e) => e.type === "turn" && t >= e.t && t <= e.t + (e.duration ?? DEFAULT_DURATION.turn));
     if (i === 0) angle = target;

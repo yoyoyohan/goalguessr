@@ -24,6 +24,7 @@ Press Ctrl+C in the terminal to stop it.
 1. Choose the goal at the top left. The official video plays beside the pitch where YouTube allows it. You can also press **Load a video file**. A file stays on your computer and is never uploaded.
 2. If the video and the sketch are out of step, find the same moment in both and press **Line up here**.
 3. Go to a moment on the timeline, then drag a player or the ball. **Undo** takes back a step.
+   To turn a player, click them and drag the arrow beside them. **Face the ball here** makes them watch the ball.
 4. Movement problems are listed on the right. Click one to jump to it.
 5. Press **Save**. This writes the file in `goals/`.
 6. When the sketch matches the video, press **Mark verified**, then **Save**. Moving anything later turns the goal back into a draft.
@@ -64,6 +65,7 @@ These are optional additions to the format in the brief.
 - `ball[].startHeight` and `endHeight` are in metres. `curve` is the widest sideways bend in metres, and positive bends to the right.
 - `ball[].hits` is `left-post`, `right-post` or `bar`.
 - `ball[].track` is the exact ball path read from footage: a list of `[seconds, x, y, height]`. When it is there, the ball follows it and the built-in ball physics is not used.
+- `players[].faces` sets which way a player faces between two times: `"ball"`, or degrees clockwise where 0 is towards the goal being attacked.
 - `referenceStart` is the second in the official video where the sketch starts.
 - `referenceEmbed: false` means the video's owner does not let it play on other sites, so the game shows no button for it.
 - `review` lists what is confirmed and what still needs checking against footage.

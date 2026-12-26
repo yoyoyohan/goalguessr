@@ -2,7 +2,7 @@ import { type PointerEvent, useEffect, useMemo, useRef, useState, type WheelEven
 import type { CompiledGoal } from "@/lib/engine/compile";
 import { PITCH } from "@/lib/engine/pitch";
 import type { Problem } from "@/lib/engine/checks";
-import { keyTimes, nameOf } from "@/lib/editor/edit";
+import { faceAt, keyTimes, nameOf } from "@/lib/editor/edit";
 
 type Props = {
   goal: CompiledGoal;
@@ -14,6 +14,7 @@ type Props = {
   onSelect: (id: string) => void;
   onGrab: () => void;
   onDrag: (id: string, x: number, y: number) => void;
+  onFace: (id: string, degrees: number) => void;
   onDrop: () => void;
   onTouch: (x: number, y: number) => void;
   onSeek: (t: number) => void;
@@ -25,13 +26,13 @@ const HALF = `M0 0H${W}M${C - boxWidth / 2} 0V${boxDepth}H${C + boxWidth / 2}V0M
 const GHOSTS = [-0.4, -0.2, 0.2, 0.4];
 
 /** The pitch from above, in metres. Drag anything on it, drag the grass to look around, scroll to zoom. */
-export function Pitch({ goal, t, selected, problems, touching, playing, onSelect, onGrab, onDrag, onDrop, onTouch, onSeek }: Props) {
+export function Pitch({ goal, t, selected, problems, touching, playing, onSelect, onGrab, onDrag, onFace, onDrop, onTouch, onSeek }: Props) {
   const svg = useRef<SVGSVGElement>(null);
   const [shape, setShape] = useState(1);
   const [span, setSpan] = useState(34);
   const [follow, setFollow] = useState(true);
   const [centre, setCentre] = useState({ x: 34, y: 20 });
-  const held = useRef<{ id: string; dx: number; dy: number } | { pan: true; x: number; y: number }>(null);
+  const held = useRef<{ id: string; dx: number; dy: number } | { face: string } | { pan: true; x: number; y: number }>(null);
   const [holding, setHolding] = useState(false);
   const ball = goal.ball(t);
   const end = goal.goal.duration;
@@ -91,6 +92,15 @@ export function Pitch({ goal, t, selected, problems, touching, playing, onSelect
     onSelect(id);
     onGrab();
   };
+  const turn = (e: PointerEvent, id: string) => {
+    if (e.button || touching) return;
+    e.stopPropagation();
+    svg.current!.setPointerCapture(e.pointerId);
+    held.current = { face: id };
+    setCentre(view);
+    setHolding(true);
+    onGrab();
+  };
   const move = (e: PointerEvent<SVGSVGElement>) => {
     const h = held.current;
     if (!h) return;
@@ -98,10 +108,13 @@ export function Pitch({ goal, t, selected, problems, touching, playing, onSelect
     if ("pan" in h) {
       setFollow(false);
       setCentre((c) => ({ x: c.x + h.x - p.x, y: c.y + h.y - p.y }));
+    } else if ("face" in h) {
+      const at = goal.players.find((q) => q.data.id === h.face)!.position(t);
+      onFace(h.face, (Math.atan2(p.y - at.y, p.x - at.x) * 180) / Math.PI + 90);
     } else onDrag(h.id, p.x + h.dx, p.y + h.dy);
   };
   const up = () => {
-    if (held.current && "id" in held.current) onDrop();
+    if (held.current && !("pan" in held.current)) onDrop();
     held.current = null;
     setHolding(false);
   };
@@ -164,6 +177,19 @@ export function Pitch({ goal, t, selected, problems, touching, playing, onSelect
             </g>
           );
         })}
+        {chosen && !playing && (() => {
+          const { x, y } = chosen.position(t);
+          const set = chosen.data.faces?.[faceAt(goal.goal, selected, t)]?.at;
+          const way = typeof set === "number" ? ((set - 90) * Math.PI) / 180 : chosen.frame(t).facing;
+          return (
+            <g className="turn" transform={`translate(${x} ${y}) scale(${u}) rotate(${(way * 180) / Math.PI})`} onPointerDown={(e) => turn(e, selected)}>
+              <title>Drag to turn the player</title>
+              <circle cx={2.3} r={0.8} fill="transparent" />
+              <path d="M1.2 0H2" stroke="#1c1a17" strokeWidth={0.14} />
+              <path d="M1.95 -.5L2.8 0L1.95 .5Z" fill={set === undefined ? "#fff" : "#f0b32f"} stroke="#1c1a17" strokeWidth={0.14} strokeLinejoin="round" />
+            </g>
+          );
+        })()}
         <g data-id="ball" className="man" transform={`translate(${ball.x} ${ball.y}) scale(${u})`}>
           <circle r={0.62} fill="transparent" />
           {selected === "ball" && <circle r={0.6} fill="#f0b32f" />}

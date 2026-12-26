@@ -5,7 +5,7 @@ import { checkGoal, type Problem } from "@/lib/engine/checks";
 import { compileGoal } from "@/lib/engine/compile";
 import * as edit from "@/lib/editor/edit";
 import { formatGoal } from "@/lib/goals/format";
-import { goalSchema, type Goal, type PlayerEvent } from "@/lib/goals/schema";
+import { goalSchema, type Face, type Goal, type PlayerEvent } from "@/lib/goals/schema";
 import { Pitch } from "./Pitch";
 import { Timeline } from "./Timeline";
 import { type Film, Video } from "./Video";
@@ -266,6 +266,7 @@ function Desk({ goals, stored, youtube, onChoose, onSave }: DeskProps) {
           onSelect={setSelected}
           onGrab={grab}
           onDrag={(who, x, y) => start.current && preview(place(start.current, who, x, y))}
+          onFace={(who, degrees) => start.current && preview(edit.putFace(start.current, who, t, degrees))}
           onDrop={drop}
           onSeek={seek}
           onTouch={(x, y) => {
@@ -320,6 +321,10 @@ function Desk({ goals, stored, youtube, onChoose, onSave }: DeskProps) {
               Name
               <input id="label" defaultValue={person.label} key={person.id + person.label} onBlur={(e) => e.target.value !== person.label && commit(edit.rename(goal, person.id, e.target.value))} />
             </label>
+            <Facing faces={person.faces ?? []} now={edit.faceAt(goal, person.id, t)} onSeek={seek}
+              onBall={() => commit(edit.putFace(goal, person.id, t, "ball"))}
+              onTime={(i, from, to) => commit(edit.timeFace(goal, person.id, i, from, to))}
+              onRemove={(i) => commit(edit.removeFace(goal, person.id, i))} />
             <Moves person={person.events ?? []} t={t} onSeek={seek} onChange={(i, e) => commit(edit.putEvent(goal, person.id, i, e))} />
           </section>
         ) : (
@@ -374,14 +379,39 @@ function Desk({ goals, stored, youtube, onChoose, onSave }: DeskProps) {
 }
 
 /** A number that only counts once you finish typing it. */
-function Num({ id, value, step, disabled, onChange }: { id: string; value: number; step: number; disabled?: boolean; onChange: (v: number) => void }) {
+function Num({ id, label, value, step, disabled, onChange }: { id: string; label?: string; value: number; step: number; disabled?: boolean; onChange: (v: number) => void }) {
   const [text, setText] = useState<string>();
   const send = () => {
     const v = Number(text);
     if (text?.trim() && Number.isFinite(v) && Math.abs(v - value) > 0.004) onChange(v);
     setText(undefined);
   };
-  return <input id={id} type="number" min={0} step={step} disabled={disabled} value={text ?? value.toFixed(2)} onChange={(e) => setText(e.target.value)} onBlur={send} onKeyDown={(e) => e.key === "Enter" && send()} />;
+  return <input id={id} aria-label={label} type="number" min={0} step={step} disabled={disabled} value={text ?? value.toFixed(2)} onChange={(e) => setText(e.target.value)} onBlur={send} onKeyDown={(e) => e.key === "Enter" && send()} />;
+}
+
+type FacingProps = { faces: Face[]; now: number; onSeek: (t: number) => void; onBall: () => void; onTime: (i: number, from: number, to: number) => void; onRemove: (i: number) => void };
+
+function Facing({ faces, now, onSeek, onBall, onTime, onRemove }: FacingProps) {
+  return (
+    <>
+      <h3>Which way they face</h3>
+      <p>Drag the arrow beside the player to turn them. Anywhere you have not set, it follows their movement.</p>
+      <ul className="parts">
+        {faces.map((f, i) => (
+          <li key={i} className={i === now ? "on" : ""}>
+            <button onClick={() => onSeek(f.from)}>{f.at === "ball" ? "the ball" : "set way"}</button>
+            <Num id={`face-from-${i}`} label="Faces this way from" value={f.from} step={0.02} onChange={(v) => onTime(i, v, f.to)} />
+            to
+            <Num id={`face-to-${i}`} label="Faces this way until" value={f.to} step={0.02} onChange={(v) => onTime(i, f.from, v)} />
+            <button aria-label="Remove this facing" onClick={() => onRemove(i)}>Remove</button>
+          </li>
+        ))}
+      </ul>
+      <div className="buttons">
+        <button onClick={onBall}>Face the ball here</button>
+      </div>
+    </>
+  );
 }
 
 function Moves({ person, t, onSeek, onChange }: { person: PlayerEvent[]; t: number; onSeek: (t: number) => void; onChange: (i: number, e: PlayerEvent | null) => void }) {

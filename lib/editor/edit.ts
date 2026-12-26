@@ -1,6 +1,6 @@
 import { buildBall } from "../engine/ball";
 import { buildPath } from "../engine/track";
-import type { BallSegment, Goal, PathPoint, PlayerEvent, Track } from "../goals/schema";
+import type { BallSegment, Face, Goal, PathPoint, PlayerEvent, Track } from "../goals/schema";
 
 /** Every change returns a new goal and leaves the old one alone, which is what makes undo simple. */
 
@@ -241,6 +241,51 @@ export function putEvent(goal: Goal, id: string, index: number, event: PlayerEve
     events.sort((a, b) => a.t - b.t);
     if (events.length) p.events = events;
     else delete p.events;
+  });
+}
+
+/** How long a player needs to turn right round, in seconds. */
+const TURN = 0.35;
+
+const facesOf = (goal: Goal, id: string) => playerOf(goal, id).faces ?? [];
+export const faceAt = (goal: Goal, id: string, t: number) => facesOf(goal, id).findIndex((f) => t >= f.from && t <= f.to);
+
+/** Points a player at the ball or in a direction, in degrees. Changes the stretch they are in, or starts a new one. */
+export function putFace(goal: Goal, id: string, t: number, at: Face["at"]): Goal {
+  return edited(goal, (g) => {
+    const faces = facesOf(g, id);
+    const i = faceAt(g, id, t);
+    const way = at === "ball" ? at : Math.round(at) + 0;
+    if (i >= 0) faces[i].at = way;
+    else {
+      const before = faces.findLast((f) => f.to < t);
+      const after = faces.find((f) => f.from > t);
+      // Start early, so they have finished turning by now.
+      const from = Math.max(t - TURN, before ? before.to + GAP : 0);
+      const to = Math.min(t + 1, after ? after.from - GAP : g.duration);
+      faces.push({ from: round(from), to: round(Math.max(to, from)), at: way });
+      faces.sort((a, b) => a.from - b.from);
+    }
+    playerOf(g, id).faces = faces;
+  });
+}
+
+/** Changes when a stretch starts and ends, without running into the ones beside it. */
+export function timeFace(goal: Goal, id: string, index: number, from: number, to: number): Goal {
+  return edited(goal, (g) => {
+    const faces = facesOf(g, id);
+    const lo = index ? faces[index - 1].to + GAP : 0;
+    const hi = index < faces.length - 1 ? faces[index + 1].from - GAP : g.duration;
+    const start = clamp(from, lo, hi);
+    Object.assign(faces[index], { from: round(start), to: round(clamp(to, start, hi)) });
+  });
+}
+
+export function removeFace(goal: Goal, id: string, index: number): Goal {
+  return edited(goal, (g) => {
+    const p = playerOf(g, id);
+    p.faces = facesOf(g, id).filter((_, i) => i !== index);
+    if (!p.faces.length) delete p.faces;
   });
 }
 

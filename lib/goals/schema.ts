@@ -27,6 +27,14 @@ const playerEvent = z.strictObject({
   tackle: z.boolean().optional(),
 });
 
+/** For this stretch the player faces the ball, or a set direction, whichever way they are moving. */
+const face = z.strictObject({
+  from: time,
+  to: time,
+  /** "ball", or degrees clockwise seen from above. 0 is towards the goal being attacked. */
+  at: z.union([z.literal("ball"), z.number()]),
+});
+
 const player = z.strictObject({
   id: z.string().min(1),
   side: z.enum(["attack", "defend"]),
@@ -37,6 +45,8 @@ const player = z.strictObject({
   key: z.boolean(),
   path: z.array(pathPoint).min(1),
   events: z.array(playerEvent).optional(),
+  /** Which way the player faces. Outside these stretches it is worked out from how they move. */
+  faces: z.array(face).optional(),
 });
 
 /** Where the ball was, read from footage: seconds, x, y and height in metres. */
@@ -128,5 +138,6 @@ export type Goal = z.infer<typeof goalSchema>;
 export type Track = NonNullable<Goal["ball"][number]["track"]>;
 export type GoalPlayer = Goal["players"][number];
 export type PlayerEvent = NonNullable<GoalPlayer["events"]>[number];
+export type Face = NonNullable<GoalPlayer["faces"]>[number];
 export type BallSegment = Goal["ball"][number];
 export type PathPoint = GoalPlayer["path"][number];

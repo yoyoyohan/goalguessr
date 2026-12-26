@@ -52,12 +52,12 @@
         { "t": 0.66, "x": 33.1, "y": 28.2 },
         { "t": 0.88, "x": 33.5, "y": 26.8 },
         { "t": 1.1, "x": 33.6, "y": 25.7 },
-        { "t": 1.32, "x": 33.8, "y": 24.7 },
-        { "t": 1.54, "x": 33.9, "y": 23.6 },
-        { "t": 1.76, "x": 34, "y": 22.6 },
-        { "t": 1.98, "x": 34, "y": 21.6 },
-        { "t": 2.2, "x": 34.1, "y": 20.7 },
-        { "t": 2.42, "x": 34, "y": 19.7 },
+        { "t": 1.32, "x": 33.8, "y": 24.5 },
+        { "t": 1.54, "x": 33.9, "y": 23.3 },
+        { "t": 1.76, "x": 34, "y": 22.15 },
+        { "t": 1.98, "x": 34, "y": 21.1 },
+        { "t": 2.2, "x": 34.1, "y": 20.15 },
+        { "t": 2.42, "x": 34, "y": 19.3 },
         { "t": 2.64, "x": 33.9, "y": 18.5 },
         { "t": 2.96, "x": 33.6, "y": 17.7 },
         { "t": 3.3, "x": 33.5, "y": 16.6 },
@@ -78,12 +78,20 @@
         { "t": 9.9, "x": 15.2, "y": 12.7 }
       ],
       "events": [
+        { "t": 3.1, "type": "turn", "duration": 0.65, "spin": "anticlockwise" },
         { "t": 7.7, "type": "fist", "duration": 2.8 },
         {
           "t": 10.6,
           "type": "hug",
           "towards": [14.4, 13.6],
           "duration": 4
+        }
+      ],
+      "faces": [
+        {
+          "from": 2,
+          "to": 3.1,
+          "at": "ball"
         }
       ]
     },
@@ -584,12 +592,13 @@
   "review": {
     "unsure": [
       "The ball between 117.1 and 117.9 seconds of the video, while the two players hide it. That part is filled in between the frames where it shows.",
-      "Where Bergkamp was before the pass was played: he is out of the picture for about a second.",
+      "Where Bergkamp was, and the moment he turned to face the ball, between 1 and 2.5 seconds: he is out of the picture. When he comes back in, he already has his back to goal.",
       "The jog after the goal: the video cuts to a close-up, so the route is estimated.",
       "Who is who among the unnamed players."
     ],
     "confirmed": [
-      "The ball is traced from Arsenal footage, up to 25 readings a second: the bouncing pass from Pires, the flick round one side of Dabizas while Bergkamp spins round the other, and the side-foot finish."
+      "The ball is traced from Arsenal footage, up to 25 readings a second: the bouncing pass from Pires, the flick round one side of Dabizas while Bergkamp spins round the other, and the side-foot finish.",
+      "Bergkamp faces the pass with his back to goal, then spins to his left, chest to the near side of the picture on the way round."
     ]
   }
 }

@@ -105,3 +105,4 @@ body:has(.ed) { margin: 0; }
 .panel h2 { font-size: 25px; margin: 0; }
 .panel textarea { width: 100%; height: 130px; font: 13px/1.4 ui-monospace, monospace; border: 1.5px solid var(--line); border-radius: 7px; padding: 8px; }
 @media (max-width: 760px) { .ed::before { content: "The editor needs a bigger screen. Open it on your laptop."; grid-column: 1 / -1; position: sticky; left: 0; width: 100vw; padding: 10px 14px; background: var(--gold); font-weight: 700; } .ed { grid-template-rows: auto auto minmax(0, 1fr) 218px; } }
+.ed .turn { cursor: grab; }
