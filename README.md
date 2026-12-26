@@ -33,6 +33,8 @@ Press Ctrl+C in the terminal to stop it.
 | `goals/archive/` | Older drafts, kept for comparison. The game never reads them |
 | `lib/engine/` | The one engine that plays every goal, and the movement checks |
 | `lib/goals/schema.ts` | The goal file format |
+| `components/retro/` | The retro matchday design: every screen of the game, still a preview. See it at `/lab/retro` on your own computer |
+| `lib/game/` | Name matching, scoring and the list of players the guess box suggests |
 | `lib/three/` | The 3D view: figures, ball, goal and camera, drawn with Three.js from the same goal files |
 | `app/lab/` | The movement test page. It shows answers, so it is switched off on the live site |
 

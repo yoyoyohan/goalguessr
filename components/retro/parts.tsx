@@ -1,0 +1,115 @@
+import { useEffect, useState } from "react";
+import { points, type Round } from "@/lib/game/score";
+
+/** Numbers on an old stadium board. Each one flips when it changes. */
+export function Flip({ value, label }: { value: string; label?: string }) {
+  return (
+    <span className="flip" role="text" aria-label={label ?? value}>
+      {[...value].map((c, i) =>
+        c === ":" || c === "/" ? (
+          <i key={i} aria-hidden="true">
+            {c}
+          </i>
+        ) : (
+          <b key={`${i}${c}`} aria-hidden="true">
+            {c}
+          </b>
+        ),
+      )}
+    </span>
+  );
+}
+
+const two = (n: number) => String(Math.floor(n)).padStart(2, "0");
+
+/** Time left until midnight where the player is. */
+export function Countdown() {
+  const [left, setLeft] = useState("--:--:--");
+  useEffect(() => {
+    const tick = () => {
+      const now = new Date();
+      const s = (new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime()) / 1000;
+      setLeft(`${two(s / 3600)}:${two((s / 60) % 60)}:${two(s % 60)}`);
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, []);
+  return <Flip value={left} label="Time until the next game" />;
+}
+
+export const outcome = (r: Round | undefined) => (!r ? "todo" : !r.solved ? "missed" : r.misses ? "helped" : "first");
+const WORDS = { todo: "not played", missed: "missed", helped: "solved with clues", first: "first try" };
+
+export function Dots({ rounds, count, current }: { rounds: Round[]; count: number; current?: number }) {
+  return (
+    <ol className="dots">
+      {Array.from({ length: count }, (_, i) => (
+        <li key={i} className={outcome(rounds[i])} aria-current={i === current ? "step" : undefined} aria-label={`Goal ${i + 1}: ${WORDS[outcome(rounds[i])]}`}>
+          {rounds[i] ? points(rounds[i]) : i + 1}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+const CLUES = ["Competition", "Year", "Teams", "Initials"];
+
+export function Clues({ values, open }: { values: string[]; open: number }) {
+  return (
+    <ul className="clues">
+      {CLUES.map((name, i) => (
+        <li key={name} className={i < open ? "open" : ""}>
+          <div className="turn">
+            <div className="back" aria-hidden={i < open}>
+              <span>{name}</span>
+            </div>
+            <div className="front" aria-hidden={i >= open}>
+              <small>{name}</small>
+              <strong>{i < open ? values[i] : ""}</strong>
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const TAPE = ["#f0b32f", "#f8efd8", "#d23f2c", "#7fb58d"];
+
+/** The full-screen moment after a right answer. A first try gets more ticker tape. */
+export function GoalMoment({ round, onDone }: { round: Round; onDone: () => void }) {
+  const first = round.misses === 0;
+  useEffect(() => {
+    const id = setTimeout(onDone, first ? 3000 : 2300);
+    return () => clearTimeout(id);
+  }, [first, onDone]);
+  return (
+    <button className={`moment ${first ? "big" : ""}`} onClick={onDone} aria-label="Goal! Tap to carry on">
+      <span className="sweep" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <i />
+      </span>
+      <span className="tape" aria-hidden="true">
+        {Array.from({ length: first ? 70 : 26 }, (_, i) => (
+          <i
+            key={i}
+            style={{
+              left: `${(i * 61.8) % 100}%`,
+              background: TAPE[i % TAPE.length],
+              animationDelay: `${0.35 + ((i * 37) % 100) / 90}s`,
+              animationDuration: `${1.5 + ((i * 53) % 100) / 80}s`,
+              rotate: `${(i * 47) % 180}deg`,
+            }}
+          />
+        ))}
+      </span>
+      <span className="shout">GOAL!</span>
+      <span className="won">
+        {first ? "First try" : "Got it"}, +{points(round)}
+      </span>
+    </button>
+  );
+}

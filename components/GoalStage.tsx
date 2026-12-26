@@ -12,7 +12,17 @@ const SPEEDS = [1, 0.5, 0.25];
 const VIEWS = { follow: "Follow", side: "Side", above: "Above", sketch: "Flat sketch" } as const;
 type View = keyof typeof VIEWS;
 
-export function GoalStage({ goal, names = false }: { goal: Goal; names?: boolean }) {
+type Props = {
+  goal: Goal;
+  names?: boolean;
+  /** Only replay, pause and half speed, for the game itself. */
+  simple?: boolean;
+  /** Play just this part of the clip, in seconds. */
+  from?: number;
+  until?: number;
+};
+
+export function GoalStage({ goal, names = false, simple = false, from = 0, until = goal.duration }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const canvas3d = useRef<HTMLCanvasElement>(null);
   const labels = useRef<HTMLCanvasElement>(null);
@@ -21,7 +31,7 @@ export function GoalStage({ goal, names = false }: { goal: Goal; names?: boolean
   const drag = useRef<{ x: number; y: number }>(null);
   const slider = useRef<HTMLInputElement>(null);
   const clock = useRef<HTMLOutputElement>(null);
-  const time = useRef(0);
+  const time = useRef(from);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [reduced, setReduced] = useState(false);
@@ -37,7 +47,7 @@ export function GoalStage({ goal, names = false }: { goal: Goal; names?: boolean
     if (!c || !c.clientWidth) return;
     // Above 2x the extra pixels cost speed and cannot be seen.
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const t = Math.min(time.current, goal.duration);
+    const t = Math.min(time.current, until);
     const options = { names, reducedMotion: reduced, follow: view === "follow" };
     if (flat) {
       const ctx = c.getContext("2d");
@@ -50,7 +60,7 @@ export function GoalStage({ goal, names = false }: { goal: Goal; names?: boolean
     } else scene.current?.draw(c.clientWidth, c.clientHeight, dpr, t, angle.current, options);
     if (slider.current) slider.current.value = String(t);
     if (clock.current) clock.current.textContent = `${t.toFixed(2)}s`;
-  }, [draw, flat, goal.duration, names, reduced, view]);
+  }, [draw, flat, until, names, reduced, view]);
 
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -64,9 +74,9 @@ export function GoalStage({ goal, names = false }: { goal: Goal; names?: boolean
   }, []);
 
   useEffect(() => {
-    time.current = 0;
+    time.current = from;
     setPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  }, [goal]);
+  }, [goal, from, until]);
 
   // The 3D code is only fetched when it is needed.
   useEffect(() => {
@@ -105,17 +115,17 @@ export function GoalStage({ goal, names = false }: { goal: Goal; names?: boolean
       // A long gap means the tab was hidden. Carry on from where we were.
       const dt = Math.min(Math.max(now - last, 0) / 1000, 0.1);
       last = now;
-      time.current += dt * (time.current < goal.duration ? speed : 1);
-      if (time.current > goal.duration + LOOP_PAUSE) time.current = 0;
+      time.current += dt * (time.current < until ? speed : 1);
+      if (time.current > until + LOOP_PAUSE) time.current = from;
       paint();
       id = requestAnimationFrame(tick);
     };
     id = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(id);
-  }, [playing, speed, paint, goal.duration]);
+  }, [playing, speed, paint, from, until]);
 
   const seek = (t: number) => {
-    time.current = Math.min(Math.max(t, 0), goal.duration);
+    time.current = Math.min(Math.max(t, 0), until);
     paint();
   };
 
@@ -135,6 +145,15 @@ export function GoalStage({ goal, names = false }: { goal: Goal; names?: boolean
       if (u < 1) requestAnimationFrame(move);
     };
     requestAnimationFrame(move);
+  };
+
+  const toggle = () => {
+    if (!playing && time.current >= until) time.current = from;
+    setPlaying(!playing);
+  };
+  const replay = () => {
+    seek(from);
+    setPlaying(true);
   };
 
   return (
@@ -170,56 +189,60 @@ export function GoalStage({ goal, names = false }: { goal: Goal; names?: boolean
           aria-label="Top-down sketch of the goal. Dark round players attack, red square players defend, the ball is blue."
         />
       </div>
-      <div className="views" role="group" aria-label="View">
-        {(Object.keys(VIEWS) as View[]).map((v) => (
-          <button key={v} aria-pressed={view === v} onClick={() => choose(v)}>
-            {VIEWS[v]}
+      {simple ? (
+        <div className="controls">
+          <button className="main" onClick={toggle}>
+            {playing ? "Pause" : "Play"}
           </button>
-        ))}
-      </div>
-      <div className="scrub">
-        <input
-          id="scrub"
-          ref={slider}
-          type="range"
-          min={0}
-          max={goal.duration}
-          step={0.01}
-          defaultValue={0}
-          aria-label="Time in the clip"
-          onInput={(e) => {
-            setPlaying(false);
-            seek(Number(e.currentTarget.value));
-          }}
-        />
-        <output ref={clock}>0.00s</output>
-      </div>
-      <div className="controls">
-        <button
-          className="main"
-          onClick={() => {
-            if (!playing && time.current >= goal.duration) time.current = 0;
-            setPlaying(!playing);
-          }}
-        >
-          {playing ? "Pause" : "Play"}
-        </button>
-        <button
-          onClick={() => {
-            seek(0);
-            setPlaying(true);
-          }}
-        >
-          Replay
-        </button>
-        <div className="speeds" role="group" aria-label="Playback speed">
-          {SPEEDS.map((s) => (
-            <button key={s} aria-pressed={speed === s} onClick={() => setSpeed(s)}>
-              {s}x
-            </button>
-          ))}
+          <button onClick={replay}>Replay</button>
+          <button aria-pressed={speed === 0.5} onClick={() => setSpeed(speed === 0.5 ? 1 : 0.5)}>
+            Slow motion
+          </button>
         </div>
-      </div>
+      ) : (
+        <>
+          <div className="views" role="group" aria-label="View">
+            {(Object.keys(VIEWS) as View[]).map((v) => (
+              <button key={v} aria-pressed={view === v} onClick={() => choose(v)}>
+                {VIEWS[v]}
+              </button>
+            ))}
+          </div>
+          <div className="scrub">
+            <input
+              id="scrub"
+              ref={slider}
+              type="range"
+              min={0}
+              max={until}
+              step={0.01}
+              defaultValue={0}
+              aria-label="Time in the clip"
+              onInput={(e) => {
+                setPlaying(false);
+                seek(Number(e.currentTarget.value));
+              }}
+            />
+            <output ref={clock}>0.00s</output>
+          </div>
+          <div className="controls">
+            <button
+              className="main"
+              onClick={toggle}
+            >
+              {playing ? "Pause" : "Play"}
+            </button>
+            <button onClick={replay}>Replay</button>
+            <div className="speeds" role="group" aria-label="Playback speed">
+              {SPEEDS.map((s) => (
+                <button key={s} aria-pressed={speed === s} onClick={() => setSpeed(s)}>
+                  {s}x
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }
