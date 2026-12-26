@@ -28,6 +28,8 @@ const player = z.strictObject({
   side: z.enum(["attack", "defend"]),
   role: z.enum(["keeper", "field"]).optional(),
   label: z.string(),
+  /** The foot this player uses for touches and shots. Right if left out. */
+  foot: z.enum(["left", "right"]).optional(),
   key: z.boolean(),
   path: z.array(pathPoint).min(1),
   events: z.array(playerEvent).optional(),

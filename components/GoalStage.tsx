@@ -4,38 +4,53 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { compileGoal } from "@/lib/engine/compile";
 import { createRenderer } from "@/lib/engine/render";
 import type { Goal } from "@/lib/goals/schema";
+import type { Angle, Scene3D } from "@/lib/three/scene";
 
 /** Pause at the end of the clip before it loops. */
 const LOOP_PAUSE = 1;
 const SPEEDS = [1, 0.5, 0.25];
+const VIEWS = { follow: "Follow", side: "Side", above: "Above", sketch: "Flat sketch" } as const;
+type View = keyof typeof VIEWS;
 
 export function GoalStage({ goal, names = false }: { goal: Goal; names?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const canvas3d = useRef<HTMLCanvasElement>(null);
+  const labels = useRef<HTMLCanvasElement>(null);
+  const scene = useRef<Scene3D>(null);
+  const angle = useRef<Angle>({ turn: 0, tilt: 0.56 });
+  const drag = useRef<{ x: number; y: number }>(null);
   const slider = useRef<HTMLInputElement>(null);
   const clock = useRef<HTMLOutputElement>(null);
   const time = useRef(0);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [reduced, setReduced] = useState(false);
+  const [view, setView] = useState<View>("follow");
+  const [ready, setReady] = useState(false);
+  const flat = view === "sketch";
 
   const compiled = useMemo(() => compileGoal(goal), [goal]);
   const draw = useMemo(() => createRenderer(compiled), [compiled]);
 
   const paint = useCallback(() => {
-    const c = canvas.current;
-    const ctx = c?.getContext("2d");
-    if (!c || !ctx) return;
+    const c = flat ? canvas.current : canvas3d.current;
+    if (!c || !c.clientWidth) return;
     // Above 2x the extra pixels cost speed and cannot be seen.
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = Math.round(c.clientWidth * dpr);
-    const h = Math.round(c.clientHeight * dpr);
-    if (c.width !== w || c.height !== h) [c.width, c.height] = [w, h];
     const t = Math.min(time.current, goal.duration);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    draw(ctx, c.clientWidth, c.clientHeight, t, { names, reducedMotion: reduced });
+    const options = { names, reducedMotion: reduced };
+    if (flat) {
+      const ctx = c.getContext("2d");
+      if (!ctx) return;
+      const w = Math.round(c.clientWidth * dpr);
+      const h = Math.round(c.clientHeight * dpr);
+      if (c.width !== w || c.height !== h) [c.width, c.height] = [w, h];
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw(ctx, c.clientWidth, c.clientHeight, t, options);
+    } else scene.current?.draw(c.clientWidth, c.clientHeight, dpr, t, angle.current, options);
     if (slider.current) slider.current.value = String(t);
     if (clock.current) clock.current.textContent = `${t.toFixed(2)}s`;
-  }, [draw, goal.duration, names, reduced]);
+  }, [draw, flat, goal.duration, names, reduced]);
 
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -53,13 +68,34 @@ export function GoalStage({ goal, names = false }: { goal: Goal; names?: boolean
     setPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }, [goal]);
 
+  // The 3D code is only fetched when it is needed.
+  useEffect(() => {
+    let gone = false;
+    import("@/lib/three/scene")
+      .then(({ createScene }) => {
+        if (gone || !canvas3d.current || !labels.current) return;
+        scene.current = createScene(canvas3d.current, labels.current, compiled);
+        angle.current = { ...scene.current.follow };
+        setView((v) => (v === "sketch" ? v : "follow"));
+        setReady(true);
+      })
+      // A few old browsers have no 3D. They get the flat sketch.
+      .catch(() => !gone && setView("sketch"));
+    return () => {
+      gone = true;
+      scene.current?.dispose();
+      scene.current = null;
+      setReady(false);
+    };
+  }, [compiled]);
+
   useEffect(() => {
     paint();
     document.fonts?.ready.then(paint);
     const observer = new ResizeObserver(paint);
-    if (canvas.current) observer.observe(canvas.current);
+    for (const c of [canvas.current, canvas3d.current]) if (c) observer.observe(c);
     return () => observer.disconnect();
-  }, [paint]);
+  }, [paint, ready]);
 
   useEffect(() => {
     if (!playing) return;
@@ -83,9 +119,64 @@ export function GoalStage({ goal, names = false }: { goal: Goal; names?: boolean
     paint();
   };
 
+  const choose = async (next: View) => {
+    setView(next);
+    if (next === "sketch") return;
+    const { ANGLES } = await import("@/lib/three/scene");
+    const from = { ...angle.current };
+    const to = next === "follow" ? scene.current?.follow : ANGLES[next];
+    if (!to) return;
+    const start = performance.now();
+    const move = (now: number) => {
+      const u = reduced ? 1 : Math.min(Math.max((now - start) / 450, 0), 1);
+      const k = u * u * (3 - 2 * u);
+      angle.current = { turn: from.turn + (to.turn - from.turn) * k, tilt: from.tilt + (to.tilt - from.tilt) * k };
+      paint();
+      if (u < 1) requestAnimationFrame(move);
+    };
+    requestAnimationFrame(move);
+  };
+
   return (
     <div className="stage">
-      <canvas ref={canvas} role="img" aria-label="Top-down sketch of the goal. Dark round players attack, red square players defend, the ball is blue." />
+      <div className="picture">
+        <canvas
+          ref={canvas3d}
+          hidden={flat}
+          role="img"
+          aria-label="3D sketch of the goal. Dark figures attack, red figures with a white band defend."
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            drag.current = { x: e.clientX, y: e.clientY };
+          }}
+          onPointerMove={(e) => {
+            if (!drag.current) return;
+            const a = angle.current;
+            angle.current = {
+              turn: a.turn - (e.clientX - drag.current.x) * 0.008,
+              tilt: Math.min(Math.max(a.tilt + (e.clientY - drag.current.y) * 0.006, 0.12), 1.5),
+            };
+            drag.current = { x: e.clientX, y: e.clientY };
+            paint();
+          }}
+          onPointerUp={() => (drag.current = null)}
+          onPointerCancel={() => (drag.current = null)}
+        />
+        <canvas ref={labels} className="labels" hidden={flat} aria-hidden="true" />
+        <canvas
+          ref={canvas}
+          hidden={!flat}
+          role="img"
+          aria-label="Top-down sketch of the goal. Dark round players attack, red square players defend, the ball is blue."
+        />
+      </div>
+      <div className="views" role="group" aria-label="View">
+        {(Object.keys(VIEWS) as View[]).map((v) => (
+          <button key={v} aria-pressed={view === v} onClick={() => choose(v)}>
+            {VIEWS[v]}
+          </button>
+        ))}
+      </div>
       <div className="scrub">
         <input
           id="scrub"

@@ -6,7 +6,7 @@ import { buildPath, buildValue } from "./track";
 /** Samples per second. Everything is worked out once, then looked up while drawing. */
 export const RATE = 120;
 
-export type PlayerFrame = { x: number; y: number; facing: number; speed: number; stride: number; motion: Motion };
+export type PlayerFrame = { x: number; y: number; facing: number; speed: number; stride: number; gait: number; motion: Motion };
 
 export type CompiledPlayer = {
   data: GoalPlayer;
@@ -46,11 +46,13 @@ function compilePlayer(
   const facing = new Float32Array(count);
   const speed = new Float32Array(count);
   const stride = new Float32Array(count);
+  const gait = new Float32Array(count);
   const events = data.events ?? [];
   const phase = index * 1.7;
 
   let angle = 0;
   let distance = 0;
+  let cycle = phase;
   for (let i = 0; i < count; i++) {
     const t = i / RATE;
     const p = position(t);
@@ -83,6 +85,9 @@ function compilePlayer(
     facing[i] = angle;
     speed[i] = v;
     stride[i] = distance;
+    // Steps get longer with speed, so the feet do not blur.
+    cycle += (v / RATE / strideLength(v)) * Math.PI * 2;
+    gait[i] = cycle;
   }
 
   const look = (a: Float32Array, t: number) => {
@@ -110,10 +115,16 @@ function compilePlayer(
         facing: f,
         speed: over > 0 ? v * Math.exp(-over / 0.2) : v,
         stride: look(stride, pt),
+        gait: look(gait, pt),
         motion,
       };
     },
   };
+}
+
+/** Metres covered by a left and a right step together. */
+export function strideLength(speed: number) {
+  return 1.3 + 0.28 * speed;
 }
 
 function wrap(a: number) {

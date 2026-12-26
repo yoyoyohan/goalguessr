@@ -36,6 +36,7 @@
     {
       "id": "scorer",
       "side": "attack",
+      "foot": "left",
       "label": "Diego Maradona",
       "key": true,
       "path": [

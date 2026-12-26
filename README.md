@@ -33,6 +33,7 @@ Press Ctrl+C in the terminal to stop it.
 | `goals/archive/` | Older drafts, kept for comparison. The game never reads them |
 | `lib/engine/` | The one engine that plays every goal, and the movement checks |
 | `lib/goals/schema.ts` | The goal file format |
+| `lib/three/` | The 3D view: figures, ball, goal and camera, drawn with Three.js from the same goal files |
 | `app/lab/` | The movement test page. It shows answers, so it is switched off on the live site |
 
 ## Extra fields in the goal format
@@ -46,5 +47,7 @@ These are optional additions to the format in the brief.
 - `ball[].startHeight` and `endHeight` are in metres. `curve` is the widest sideways bend in metres, and positive bends to the right.
 - `ball[].hits` is `left-post`, `right-post` or `bar`.
 - `review` lists what is confirmed and what still needs checking against footage.
+
+A player can also have `"foot": "left"` or `"right"`, which sets the foot the 3D figure kicks with.
 
 `strikePose` is accepted, but the close-up drawing is not built yet.

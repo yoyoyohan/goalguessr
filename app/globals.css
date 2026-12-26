@@ -30,7 +30,12 @@ button:active { transform: translateY(1px); }
 nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 8px 0; }
 nav button { padding: 4px; font-size: 15px; }
 
-.stage canvas { display: block; width: 100%; height: min(62svh, 150vw); border: 2px solid var(--ink); border-radius: 12px 9px 14px 8px; background: var(--paper); }
+.picture { position: relative; height: min(58svh, 150vw); border: 2px solid var(--ink); border-radius: 12px 9px 14px 8px; background: var(--paper); overflow: hidden; }
+.picture canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; }
+.picture canvas[hidden] { display: none; }
+.picture .labels { pointer-events: none; }
+.views { display: grid; grid-template-columns: repeat(4, auto); margin-top: 8px; }
+.views button { border-radius: 0; margin-left: -2px; padding: 4px 6px; font-size: 15px; }
 .scrub { display: flex; align-items: center; gap: 10px; }
 .scrub input { flex: 1; height: 40px; accent-color: var(--blue); }
 .scrub output { width: 3.6em; text-align: right; font-variant-numeric: tabular-nums; }
@@ -49,5 +54,5 @@ nav button { padding: 4px; font-size: 15px; }
 
 @media (min-width: 800px) {
   .layout { display: grid; grid-template-columns: 460px minmax(0, 1fr); gap: 32px; }
-  .stage canvas { height: min(72vh, 660px); }
+  .picture { height: min(68vh, 620px); }
 }

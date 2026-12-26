@@ -1,5 +1,6 @@
 import { RATE, type CompiledGoal, type PlayerFrame } from "./compile";
 import { PITCH } from "./pitch";
+import { pitchStrokes, seeded, type Pt } from "./pitch-lines";
 
 export const INK = {
   paper: "#f7f1df",
@@ -12,73 +13,13 @@ export const INK = {
 
 export type DrawOptions = { names?: boolean; reducedMotion?: boolean };
 type Ctx = CanvasRenderingContext2D;
-type Pt = [number, number];
-
-/** Repeatable randomness, so the sketch looks the same every time. */
-function seeded(seed: number) {
-  let s = seed;
-  return () => {
-    s = (s * 16807) % 2147483647;
-    return s / 2147483647;
-  };
-}
-
-/** A hand-drawn version of a line: low, slow wobble, in metres. */
-function wobble(points: Pt[], seed: number, size = 0.13): Path2D {
-  const r = seeded(seed);
-  const [a, b, c, d] = [r() * 6, r() * 6, 0.25 + r() * 0.15, 0.55 + r() * 0.2];
-  const path = new Path2D();
-  let travelled = 0;
-  points.forEach(([x, y], i) => {
-    if (i) travelled += Math.hypot(x - points[i - 1][0], y - points[i - 1][1]);
-    const dx = size * (Math.sin(travelled * c + a) + 0.4 * Math.sin(travelled * d + b));
-    const dy = size * (Math.cos(travelled * c + b) + 0.4 * Math.cos(travelled * d + a));
-    if (i) path.lineTo(x + dx, y + dy);
-    else path.moveTo(x + dx, y + dy);
-  });
-  return path;
-}
-
-function line(x1: number, y1: number, x2: number, y2: number): Pt[] {
-  const n = Math.max(2, Math.ceil(Math.hypot(x2 - x1, y2 - y1)));
-  return Array.from({ length: n + 1 }, (_, i) => [x1 + ((x2 - x1) * i) / n, y1 + ((y2 - y1) * i) / n]);
-}
-
-function arc(x: number, y: number, r: number, from: number, to: number): Pt[] {
-  return Array.from({ length: 49 }, (_, i) => {
-    const a = from + ((to - from) * i) / 48;
-    return [x + Math.cos(a) * r, y + Math.sin(a) * r];
-  });
-}
 
 function pitchLines(): Path2D[] {
-  const { width: w, length: l, centreX: c, boxWidth, boxDepth, sixWidth, sixDepth, spot, circle } = PITCH;
-  const dip = Math.asin((boxDepth - spot) / circle);
-  const shapes: Pt[][] = [
-    line(0, 0, w, 0),
-    line(0, l, w, l),
-    line(0, 0, 0, l),
-    line(w, 0, w, l),
-    line(0, l / 2, w, l / 2),
-    arc(c, l / 2, circle, 0, Math.PI * 2),
-  ];
-  for (const flip of [false, true]) {
-    const y = (v: number) => (flip ? l - v : v);
-    const s = flip ? -1 : 1;
-    for (const [bw, bd] of [[boxWidth, boxDepth], [sixWidth, sixDepth]]) {
-      shapes.push(line(c - bw / 2, y(0), c - bw / 2, y(bd)), line(c - bw / 2, y(bd), c + bw / 2, y(bd)), line(c + bw / 2, y(bd), c + bw / 2, y(0)));
-    }
-    shapes.push(arc(c, y(spot), circle, s * dip, s * (Math.PI - dip)));
-    shapes.push(arc(c, y(spot), 0.16, 0, Math.PI * 2));
-  }
-  shapes.push(arc(c, l / 2, 0.16, 0, Math.PI * 2));
-  // Two passes of the pen that do not quite agree.
-  const passes = [new Path2D(), new Path2D()];
-  shapes.forEach((p, i) => {
-    passes[0].addPath(wobble(p, 11 + i * 7));
-    passes[1].addPath(wobble(p, 503 + i * 13, 0.09));
+  return pitchStrokes().map((strokes) => {
+    const path = new Path2D();
+    for (const points of strokes) points.forEach(([x, y], i) => (i ? path.lineTo(x, y) : path.moveTo(x, y)));
+    return path;
   });
-  return passes;
 }
 
 /** Body outlines, three of each, swapped a few times a second like a flip-book. */
@@ -143,7 +84,7 @@ export function createRenderer(goal: CompiledGoal) {
       const taken: Box[] = [];
       const near = (f: PlayerFrame) => Math.hypot(f.x - b.x, f.y - b.y);
       for (const { p, f } of [...frames].sort((a, c) => near(a.f) - near(c.f)))
-        if (p.data.key && p.data.label) drawName(ctx, p.data.label, X(f.x), Y(f.y), scale, p.data.side, width, taken);
+        if (p.data.key && p.data.label) drawName(ctx, p.data.label, X(f.x), Y(f.y), bodySize(scale) * 1.6, p.data.side, width, taken);
     }
   };
 }
@@ -459,14 +400,13 @@ function drawBall(ctx: Ctx, X: Map1, Y: Map1, scale: number, goal: CompiledGoal,
   ctx.fill();
 }
 
-type Box = { x: number; y: number; w: number };
+export type Box = { x: number; y: number; w: number };
 
-function drawName(ctx: Ctx, name: string, x: number, y: number, scale: number, side: string, width: number, taken: Box[]) {
+export function drawName(ctx: Ctx, name: string, x: number, y: number, offset: number, side: string, width: number, taken: Box[]) {
   ctx.font = `18px "Gochi Hand", cursive`;
   ctx.textAlign = "center";
   const half = ctx.measureText(name).width / 2 + 4;
   const px = clamp(x, half, width - half);
-  const offset = bodySize(scale) * 1.6;
   const py = [y + offset + 14, y - offset - 4].find((v) => taken.every((b) => Math.abs(b.y - v) > 17 || Math.abs(b.x - px) > b.w + half));
   if (py === undefined) return;
   taken.push({ x: px, y: py, w: half });
