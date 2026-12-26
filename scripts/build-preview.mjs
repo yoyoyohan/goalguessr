@@ -1,6 +1,6 @@
 // Packs the movement test, the retro design preview and the goal editor into one HTML file each.
 import { build } from "esbuild";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 
 const PAGES = [
   {
@@ -13,7 +13,7 @@ const PAGES = [
     entry: "scripts/retro-entry.tsx",
     out: "preview/retro.html",
     title: "Retro matchday preview",
-    about: "A playable preview of a daily guess-the-goal soccer game with a seventies matchday look: pitch green, curving stripes, a leather ball, flip scoreboard, clue cards that turn over and a ticket stub for the result. Watch an animated 3D goal, type who scored it, and collect points.",
+    about: "A playable preview of a daily guess-the-goal soccer game with a seventies matchday look: a 3D stadium with a moving crowd, day or floodlit, a flip scoreboard, clue cards that turn over, a sticker album, a trophy cabinet and a ticket stub for the result. Watch an animated 3D goal, type who scored it, and collect points.",
   },
   {
     entry: "scripts/editor-entry.tsx",
@@ -22,6 +22,21 @@ const PAGES = [
     about: "A laptop tool for correcting animated sketches of soccer goals. Drag players and the ball on a pitch seen from above, move points on a timeline, load a video file to compare, see the goal in 3D and read live movement checks. Similar to a keyframe animation editor.",
   },
 ];
+
+/** Lets a page import every goal file at once, so a new goal shows up without being listed anywhere. */
+const allGoals = {
+  name: "all-goals",
+  setup(b) {
+    b.onResolve({ filter: /^goals:all$/ }, () => ({ path: "all", namespace: "goals" }));
+    b.onLoad({ filter: /.*/, namespace: "goals" }, () => {
+      const files = readdirSync("goals").filter((f) => f.endsWith(".json")).sort();
+      return {
+        contents: `${files.map((f, i) => `import g${i} from "./goals/${f}";`).join("\n")}\nexport default [${files.map((_, i) => `g${i}`).join(",")}];`,
+        resolveDir: process.cwd(),
+      };
+    });
+  },
+};
 
 mkdirSync("preview", { recursive: true });
 await Promise.all(PAGES.map(pack));
@@ -34,6 +49,7 @@ async function pack({ entry, out, title, about }) {
     write: false,
     outdir: "preview",
     jsx: "automatic",
+    plugins: [allGoals],
     define: { "process.env.NODE_ENV": '"production"' },
     loader: { ".woff2": "dataurl", ".woff": "empty" },
   });

@@ -4,13 +4,15 @@ import { PITCH } from "../engine/pitch";
 import { pitchStrokes, type Pt } from "../engine/pitch-lines";
 import { drawName, INK, type Box } from "../engine/render";
 import { createFraming, followAngle, type Angle } from "./framing";
+import { createStadium, type Look } from "./stadium";
 import { createFigure, FIGURE_SCALE, type Joints, type V3 } from "./figure";
 
-export type { Angle };
+export type { Angle, Look };
 
 export const ANGLES = {
   side: { turn: -1.45, tilt: 0.42 },
   above: { turn: 0, tilt: 1.5 },
+  behind: { turn: Math.PI, tilt: 0.34 },
 } satisfies Record<string, Angle>;
 
 const SKIN = "#e9c99b";
@@ -21,8 +23,13 @@ const LENS = 30;
 
 export type Scene3D = ReturnType<typeof createScene>;
 
+/** Where to stand and what to look at, in metres: [across, up, along]. */
+export type Shot = { eye: V3; look: V3; lens: number };
+export type DrawOptions3D = { names?: boolean; reducedMotion?: boolean; follow?: boolean; shot?: Shot; seconds?: number };
+
 /** Draws a compiled goal in 3D. It reads the same data as the flat sketch and adds nothing to it. */
-export function createScene(canvas: HTMLCanvasElement, labels: HTMLCanvasElement, goal: CompiledGoal) {
+export function createScene(canvas: HTMLCanvasElement, labels: HTMLCanvasElement | null, goal: CompiledGoal, look: Look = "paper") {
+  const paper = look === "paper";
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
   const scene = new THREE.Scene();
@@ -30,8 +37,9 @@ export function createScene(canvas: HTMLCanvasElement, labels: HTMLCanvasElement
   scene.fog = new THREE.Fog(INK.paper, 70, 150);
   const camera = new THREE.PerspectiveCamera(LENS, 1, 1, 400);
 
-  scene.add(new THREE.HemisphereLight("#ffffff", "#d9c9a4", 2.1));
-  const sun = new THREE.DirectionalLight("#fff4dc", 1.9);
+  const night = look === "night";
+  scene.add(new THREE.HemisphereLight(night ? "#dbe6ff" : "#ffffff", paper ? "#d9c9a4" : "#7fa56a", night ? 1.15 : 2.1));
+  const sun = new THREE.DirectionalLight(night ? "#eef3ff" : "#fff4dc", paper ? 1.9 : 2.2);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
   sun.shadow.bias = -0.0008;
@@ -39,9 +47,11 @@ export function createScene(canvas: HTMLCanvasElement, labels: HTMLCanvasElement
   sun.shadow.camera.far = 90;
   scene.add(sun, sun.target);
 
-  scene.add(createGround(renderer.capabilities.getMaxAnisotropy()));
-  const net = createGoalFrame(scene, goal);
-  const trail = createTrail(scene, goal);
+  const sharpness = renderer.capabilities.getMaxAnisotropy();
+  const stadium = look === "paper" ? undefined : createStadium(scene, look, sharpness);
+  scene.add(createGround(sharpness, paper));
+  const net = createGoalFrame(scene, goal, paper);
+  const trail = createTrail(scene, goal, paper ? INK.ball : "#a9e2ff");
   const ball = createBall(scene, goal);
   const figures = goal.players.map((p) => ({ player: p, pose: createFigure(goal, p) }));
   const parts = createParts(scene, figures.length);
@@ -50,7 +60,7 @@ export function createScene(canvas: HTMLCanvasElement, labels: HTMLCanvasElement
   const target = new THREE.Vector3();
   const point = new THREE.Vector3();
 
-  function draw(width: number, height: number, dpr: number, t: number, from: Angle, options: { names?: boolean; reducedMotion?: boolean; follow?: boolean } = {}) {
+  function draw(width: number, height: number, dpr: number, t: number, from: Angle, options: DrawOptions3D = {}) {
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height, false);
 
@@ -66,13 +76,24 @@ export function createScene(canvas: HTMLCanvasElement, labels: HTMLCanvasElement
       target.y + distance * Math.sin(angle.tilt),
       target.z + distance * Math.cos(angle.turn) * Math.cos(angle.tilt),
     );
+    if (options.shot) {
+      target.set(...options.shot.look);
+      camera.position.set(...options.shot.eye);
+    }
+    camera.fov = options.shot?.lens ?? LENS;
     camera.lookAt(target);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
-    (scene.fog as THREE.Fog).near = distance + 40;
-    (scene.fog as THREE.Fog).far = distance + 130;
+    if (stadium) {
+      const buzz = 0.12 * Math.min(Math.max((t - goal.goal.strikeTime + 1.5) / 1.5, 0), 1);
+      const roar = Math.min(Math.max((t - goal.goalTime) / 0.35, 0), 1);
+      stadium(options.reducedMotion ? 0 : (options.seconds ?? t), options.reducedMotion ? 0 : Math.max(buzz, roar), camera.position);
+    } else {
+      (scene.fog as THREE.Fog).near = distance + 40;
+      (scene.fog as THREE.Fog).far = distance + 130;
+    }
 
-    const reach = Math.min(span * 0.95, 34);
+    const reach = options.shot ? 16 : Math.min(span * 0.95, 34);
     sun.target.position.copy(target);
     sun.position.set(target.x - 14, 34, target.z + 10);
     const sc = sun.shadow.camera;
@@ -86,7 +107,7 @@ export function createScene(canvas: HTMLCanvasElement, labels: HTMLCanvasElement
       heads.push(j.head);
       // Nobody stands between the camera and the celebration.
       if (off.tilt < -0.02 && player.data.side === "defend" && camera.position.distanceTo(point.set(...j.pelvis)) < distance * 0.8) continue;
-      dress(parts, j, player.data.side, player.data.role === "keeper", player.data.key);
+      dress(parts, j, player.data.side, player.data.role === "keeper", player.data.key || !paper);
     }
     parts.end();
     ball(t);
@@ -94,8 +115,8 @@ export function createScene(canvas: HTMLCanvasElement, labels: HTMLCanvasElement
     net(t, options.reducedMotion);
     renderer.render(scene, camera);
 
-    const ctx = labels.getContext("2d");
-    if (!ctx) return;
+    const ctx = labels?.getContext("2d");
+    if (!ctx || !labels) return;
     const [w, h] = [Math.round(width * dpr), Math.round(height * dpr)];
     if (labels.width !== w || labels.height !== h) [labels.width, labels.height] = [w, h];
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -117,21 +138,22 @@ export function createScene(canvas: HTMLCanvasElement, labels: HTMLCanvasElement
 
   function dispose() {
     scene.traverse((o) => {
-      if (!(o instanceof THREE.Mesh || o instanceof THREE.LineSegments)) return;
+      if (!(o instanceof THREE.Mesh || o instanceof THREE.LineSegments || o instanceof THREE.Sprite)) return;
       o.geometry.dispose();
       for (const m of [o.material].flat()) {
         if ("map" in m && m.map instanceof THREE.Texture) m.map.dispose();
         m.dispose();
       }
     });
+    if (scene.background instanceof THREE.Texture) scene.background.dispose();
     renderer.dispose();
   }
 
   return { draw, dispose, follow: followAngle(goal) };
 }
 
-/** Squared notebook paper with the pitch drawn on it. */
-function createGround(anisotropy: number) {
+/** The pitch markings, and the squared notebook paper under them unless there is a stadium. */
+function createGround(anisotropy: number, withPaper: boolean) {
   const group = new THREE.Group();
   const c = document.createElement("canvas");
   c.width = c.height = 128;
@@ -155,11 +177,12 @@ function createGround(anisotropy: number) {
   const shade = new THREE.Mesh(sheet, new THREE.ShadowMaterial({ color: INK.attack, opacity: 0.24, depthWrite: false }));
   shade.position.set(35, 0.03, 50);
   shade.receiveShadow = true;
-  group.add(paper, shade);
+  if (withPaper) group.add(paper);
+  group.add(shade);
 
   pitchStrokes().forEach((strokes, pass) => {
-    const material = new THREE.MeshBasicMaterial({ color: INK.pencil, transparent: true, opacity: pass ? 0.4 : 0.85, side: THREE.DoubleSide, depthWrite: false });
-    const mesh = new THREE.Mesh(ribbons(strokes, pass ? 0.05 : 0.1), material);
+    const material = new THREE.MeshBasicMaterial({ color: withPaper ? INK.pencil : "#fbf6e6", transparent: true, opacity: pass ? 0.4 : 0.9, side: THREE.DoubleSide, depthWrite: false });
+    const mesh = new THREE.Mesh(ribbons(strokes, pass ? 0.05 : withPaper ? 0.1 : 0.13), material);
     mesh.position.y = 0.012 + pass * 0.004;
     group.add(mesh);
   });
@@ -191,7 +214,7 @@ function ribbons(strokes: Pt[][], width: number) {
 }
 
 /** Posts, bar and a net that bulges where the ball lands. */
-function createGoalFrame(scene: THREE.Scene, goal: CompiledGoal) {
+function createGoalFrame(scene: THREE.Scene, goal: CompiledGoal, paper: boolean) {
   const { leftPost: l, rightPost: r, barHeight: h, netDepth } = PITCH;
   const R = 0.075;
   const white = new THREE.MeshLambertMaterial({ color: "#ffffff" });
@@ -239,7 +262,7 @@ function createGoalFrame(scene: THREE.Scene, goal: CompiledGoal) {
   const geometry = new THREE.BufferGeometry();
   const attribute = new THREE.Float32BufferAttribute(rest.slice(), 3);
   geometry.setAttribute("position", attribute);
-  const cords = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ color: INK.pencil, transparent: true, opacity: 0.6 }));
+  const cords = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ color: paper ? INK.pencil : "#ffffff", transparent: true, opacity: paper ? 0.6 : 0.75 }));
   cords.frustumCulled = false;
   scene.add(cords);
 
@@ -330,7 +353,7 @@ function ballTexture() {
 }
 
 /** Dots for a dribble, a line for a pass, a thick line for a shot. */
-function createTrail(scene: THREE.Scene, goal: CompiledGoal) {
+function createTrail(scene: THREE.Scene, goal: CompiledGoal, colour: string) {
   const dots: { t: number; x: number; y: number; big: boolean }[] = [];
   const lines: { from: number; to: number; mesh: THREE.Mesh; opacity: number; perSample: number; samples: number }[] = [];
   for (const s of goal.goal.ball) {
@@ -357,7 +380,7 @@ function createTrail(scene: THREE.Scene, goal: CompiledGoal) {
     const around = 6;
     const mesh = new THREE.Mesh(
       new THREE.TubeGeometry(curve, samples, shot ? 0.075 : 0.035, around),
-      new THREE.MeshBasicMaterial({ color: INK.ball, transparent: true, opacity: shot ? 0.85 : 0.5 }),
+      new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: shot ? 0.85 : 0.5 }),
     );
     scene.add(mesh);
     lines.push({ from: s.from, to: s.to, mesh, opacity: shot ? 0.85 : 0.5, perSample: around * 6, samples });
@@ -365,7 +388,7 @@ function createTrail(scene: THREE.Scene, goal: CompiledGoal) {
   dots.sort((a, b) => a.t - b.t);
   const small = new THREE.InstancedMesh(
     new THREE.CircleGeometry(1, 12).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color: INK.ball, transparent: true, opacity: 0.75, depthWrite: false }),
+    new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.75, depthWrite: false }),
     Math.max(dots.length, 1),
   );
   small.frustumCulled = false;

@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import type { Clue } from "@/lib/game/clues";
 import { points, type Round } from "@/lib/game/score";
 
 /** Numbers on an old stadium board. Each one flips when it changes. */
@@ -53,21 +54,29 @@ export function Dots({ rounds, count, current }: { rounds: Round[]; count: numbe
   );
 }
 
-const CLUES = ["Competition", "Year", "Teams", "Initials"];
+type ClueProps = { clues: Clue[]; open: number; replaying: boolean; onReplay: () => void };
 
-export function Clues({ values, open }: { values: string[]; open: number }) {
+/** Album cards that turn over. The celebration card is a button that plays the replay. */
+export function Clues({ clues, open, replaying, onReplay }: ClueProps) {
   return (
     <ul className="clues">
-      {CLUES.map((name, i) => (
-        <li key={name} className={i < open ? "open" : ""}>
+      {clues.map(({ name, value, replay }, i) => (
+        <li key={name} className={`${i < open ? "open" : ""} ${replay ? "replay" : ""}`}>
           <div className="turn">
             <div className="back" aria-hidden={i < open}>
               <span>{name}</span>
             </div>
-            <div className="front" aria-hidden={i >= open}>
-              <small>{name}</small>
-              <strong>{i < open ? values[i] : ""}</strong>
-            </div>
+            {replay ? (
+              <button className="front" aria-pressed={replaying} disabled={i >= open} aria-hidden={i >= open} onClick={onReplay}>
+                <small>{name}</small>
+                <strong>{replaying ? "Back to goal" : value}</strong>
+              </button>
+            ) : (
+              <div className="front" aria-hidden={i >= open}>
+                <small>{name}</small>
+                <strong>{i < open ? value : ""}</strong>
+              </div>
+            )}
           </div>
         </li>
       ))}
@@ -111,5 +120,30 @@ export function GoalMoment({ round, onDone }: { round: Round; onDone: () => void
         {first ? "First try" : "Got it"}, +{points(round)}
       </span>
     </button>
+  );
+}
+
+/** Leans a card towards the finger or mouse, with a sheen that moves across it. */
+export function Tilt({ children, className = "" }: { children: ReactNode; className?: string }) {
+  const card = useRef<HTMLDivElement>(null);
+  const lean = (x: number, y: number) => {
+    const style = card.current?.style;
+    style?.setProperty("--rx", `${(-y * 16).toFixed(1)}deg`);
+    style?.setProperty("--ry", `${(x * 20).toFixed(1)}deg`);
+    style?.setProperty("--sheen", `${(50 + x * 90).toFixed(0)}%`);
+  };
+  return (
+    <div
+      className={`tilt ${className}`}
+      onPointerMove={(e) => {
+        const box = e.currentTarget.getBoundingClientRect();
+        lean((e.clientX - box.left) / box.width - 0.5, (e.clientY - box.top) / box.height - 0.5);
+      }}
+      onPointerLeave={() => lean(0, 0)}
+    >
+      <div className="leaning" ref={card}>
+        {children}
+      </div>
+    </div>
   );
 }

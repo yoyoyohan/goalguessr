@@ -4,13 +4,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { compileGoal } from "@/lib/engine/compile";
 import { createRenderer } from "@/lib/engine/render";
 import type { Goal } from "@/lib/goals/schema";
-import type { Angle, Scene3D } from "@/lib/three/scene";
+import type { Angle, Look, Scene3D } from "@/lib/three/scene";
 
 /** Pause at the end of the clip before it loops. */
 const LOOP_PAUSE = 1;
 const SPEEDS = [1, 0.5, 0.25];
-const VIEWS = { follow: "Follow", side: "Side", above: "Above", sketch: "Flat sketch" } as const;
+const VIEWS = { follow: "Follow", side: "Side", above: "Above", behind: "Behind the goal", sketch: "Flat sketch" } as const;
 type View = keyof typeof VIEWS;
+/** The camera button in the game goes round these. */
+const CAMERAS: View[] = ["follow", "side", "behind", "above"];
 
 type Props = {
   goal: Goal;
@@ -20,9 +22,13 @@ type Props = {
   /** Play just this part of the clip, in seconds. */
   from?: number;
   until?: number;
+  /** Notebook paper, or a stadium by day or night. */
+  look?: Look;
+  /** Called as the scorer hits the ball. */
+  onStrike?: () => void;
 };
 
-export function GoalStage({ goal, names = false, simple = false, from = 0, until = goal.duration }: Props) {
+export function GoalStage({ goal, names = false, simple = false, from = 0, until = goal.duration, look = "paper", onStrike }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const canvas3d = useRef<HTMLCanvasElement>(null);
   const labels = useRef<HTMLCanvasElement>(null);
@@ -38,6 +44,10 @@ export function GoalStage({ goal, names = false, simple = false, from = 0, until
   const [view, setView] = useState<View>("follow");
   const [ready, setReady] = useState(false);
   const flat = view === "sketch";
+  const strike = useRef(onStrike);
+  useEffect(() => {
+    strike.current = onStrike;
+  });
 
   const compiled = useMemo(() => compileGoal(goal), [goal]);
   const draw = useMemo(() => createRenderer(compiled), [compiled]);
@@ -84,7 +94,7 @@ export function GoalStage({ goal, names = false, simple = false, from = 0, until
     import("@/lib/three/scene")
       .then(({ createScene }) => {
         if (gone || !canvas3d.current || !labels.current) return;
-        scene.current = createScene(canvas3d.current, labels.current, compiled);
+        scene.current = createScene(canvas3d.current, labels.current, compiled, look);
         angle.current = { ...scene.current.follow };
         setView((v) => (v === "sketch" ? v : "follow"));
         setReady(true);
@@ -97,7 +107,7 @@ export function GoalStage({ goal, names = false, simple = false, from = 0, until
       scene.current = null;
       setReady(false);
     };
-  }, [compiled]);
+  }, [compiled, look]);
 
   useEffect(() => {
     paint();
@@ -115,14 +125,16 @@ export function GoalStage({ goal, names = false, simple = false, from = 0, until
       // A long gap means the tab was hidden. Carry on from where we were.
       const dt = Math.min(Math.max(now - last, 0) / 1000, 0.1);
       last = now;
+      const before = time.current;
       time.current += dt * (time.current < until ? speed : 1);
+      if (before < goal.strikeTime && time.current >= goal.strikeTime) strike.current?.();
       if (time.current > until + LOOP_PAUSE) time.current = from;
       paint();
       id = requestAnimationFrame(tick);
     };
     id = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(id);
-  }, [playing, speed, paint, from, until]);
+  }, [playing, speed, paint, from, until, goal]);
 
   const seek = (t: number) => {
     time.current = Math.min(Math.max(t, 0), until);
@@ -196,8 +208,9 @@ export function GoalStage({ goal, names = false, simple = false, from = 0, until
           </button>
           <button onClick={replay}>Replay</button>
           <button aria-pressed={speed === 0.5} onClick={() => setSpeed(speed === 0.5 ? 1 : 0.5)}>
-            Slow motion
+            Slow-mo
           </button>
+          {!flat && <button onClick={() => choose(CAMERAS[(CAMERAS.indexOf(view) + 1) % CAMERAS.length])} aria-label={`Change camera. Now: ${VIEWS[view]}`}>Camera</button>}
         </div>
       ) : (
         <>
