@@ -1,5 +1,6 @@
 import type { CompiledGoal, CompiledPlayer } from "../engine/compile";
-import { strideLength } from "../engine/compile";
+import { RATE } from "../engine/compile";
+import { planFeet, type Contact } from "./footwork";
 
 /** x across the pitch, y up, z along the pitch. Metres. */
 export type V3 = [number, number, number];
@@ -25,131 +26,205 @@ export const FIGURE_SCALE = 1.25;
 
 const THIGH = 0.45;
 const SHIN = 0.45;
+const LEG = THIGH + SHIN;
+const FOOT = 0.17;
+/** How much of a jump's height the figure shows. */
+const JUMP = 0.75;
 const SIDES = [0, 1] as const;
 
-type Contact = { t: number; at: V3; dir: [number, number]; power: number };
+/** Seconds worked out before the clip starts, so nobody begins mid-air. */
+const LEAD = 0.8;
 
-/** Turns a player's track into joint positions. The feet meet the ball when the data says so. */
+/**
+ * Turns a player's track into joint positions. The feet are planned first and the
+ * body rides on top of them. Everything is worked out once, then looked up while drawing.
+ */
 export function createFigure(goal: CompiledGoal, player: CompiledPlayer) {
   const contacts = findContacts(goal, player.data.id);
   const kicking = player.data.foot === "left" ? 0 : 1;
   const keeper = player.data.role === "keeper";
   const k = FIGURE_SCALE;
+  const lead = Math.round(LEAD * RATE);
+  const n = lead + Math.ceil(goal.goal.duration * RATE) + 2;
+  const time = (i: number) => (i - lead) / RATE;
+  const series = (f: (i: number) => number, spread = 0) => blur(Float64Array.from({ length: n }, (_, i) => f(i)), spread);
 
-  return function pose(t: number): Joints {
-    const f = player.frame(t);
-    const m = f.motion;
-    const before = player.frame(Math.max(0, t - 0.1));
-    const after = player.frame(t + 0.1);
-    const vx = (after.x - before.x) / 0.2;
-    const vz = (after.y - before.y) / 0.2;
-    const v = Math.min(f.speed, Math.hypot(vx, vz) + 0.01);
-    const run = clamp(v / 6.5, 0, 1);
-    const go = v > 0.25 ? Math.atan2(vz, vx) : f.facing;
+  const frames = Array.from({ length: n }, (_, i) => player.frame(Math.max(time(i), 0)));
+  const start = player.frame(0);
+  const soon = player.frame(0.1);
 
-    // Runners lean into cuts and into acceleration.
-    const tilt = (a: number) => clamp(a / 9.8, -0.4, 0.4) * 0.42;
-    const leanX = tilt((after.x - 2 * f.x + before.x) / 0.01);
-    const leanZ = tilt((after.y - 2 * f.y + before.y) / 0.01);
-
-    let [rx, rz] = [f.x, f.y];
-    let drop = 0.05 * run + 0.03;
-    const [fc, fs] = [Math.cos(f.facing), Math.sin(f.facing)];
-    const [gc, gs] = [Math.cos(go), Math.sin(go)];
-
-    // Feet in metres from the body, before any kick.
-    const duty = 0.62 - 0.27 * run;
-    const reach = (strideLength(v) * duty * clamp(v / 1.2, 0, 1)) / 2 / k;
-    const feet = SIDES.map((s) => {
-      const u = fract(f.gait / (Math.PI * 2) + s * 0.5);
-      const stance = u < duty;
-      const w = stance ? u / duty : (u - duty) / (1 - duty);
-      const along = stance ? reach * (1 - 2 * w) : -reach * Math.cos(Math.PI * w);
-      const up = stance ? 0 : (0.1 + 0.34 * run) * Math.sin(Math.PI * Math.pow(w, 0.75)) * clamp(v, 0, 1);
-      const wide = (s ? 1 : -1) * (0.13 - 0.05 * run + (keeper && run < 0.4 ? 0.1 : 0));
-      return { p: [gc * along - fs * wide, 0.07 + up, gs * along + fc * wide] as V3, point: stance ? 0 : 0.7 * run * (1 - w) };
-    });
-
-    // Reach for the ball around each touch.
-    let twist = 0;
+  // Step in to reach a ball that is a little too far away.
+  const pull = (i: number, axis: 0 | 1) => {
+    let [sum, weight] = [0, 0];
     for (const c of contacts) {
-      const back = 0.14 + 0.2 * c.power;
-      const u = t < c.t ? (t - c.t) / back : (t - c.t) / (0.14 + 0.24 * c.power);
-      if (u < -1 || u > 1) continue;
-      const w = smooth(1 - Math.abs(u)) ** 0.5;
-      const swing = Math.sin(Math.PI * u) * (0.15 + 0.6 * c.power);
-      const [bx, bz] = [(c.at[0] - rx) / k, (c.at[2] - rz) / k];
-      const away = Math.hypot(bx, bz) || 1;
-      const step = Math.max(0, away - 0.42) * w * 0.7;
-      rx += (bx / away) * step * k;
-      rz += (bz / away) * step * k;
-      const target: V3 = [
-        (c.at[0] - rx) / k - c.dir[0] * 0.16 + c.dir[0] * swing,
-        Math.max(0.09, c.at[1] / k) + Math.abs(swing) * (u < 0 ? 0.55 : 0.75),
-        (c.at[2] - rz) / k - c.dir[1] * 0.16 + c.dir[1] * swing,
-      ];
-      feet[kicking].p = mix(feet[kicking].p, target, w);
-      feet[kicking].point *= 1 - w;
-      drop += 0.05 * w;
-      twist = swing * w;
+      const w = Math.exp(-(((time(i) - c.t) / (0.13 + 0.05 * c.power)) ** 2));
+      if (w < 0.001) continue;
+      const f = player.frame(c.t);
+      const [dx, dz] = [c.at[0] - f.x, c.at[2] - f.y];
+      const away = Math.hypot(dx, dz) || 1;
+      sum += ((axis ? dz : dx) / away) * Math.max(0, away - 0.45 * k) * 0.75 * w;
+      weight += w;
     }
+    return sum / Math.max(1, weight);
+  };
+  const early = (i: number) => Math.min(time(i), 0) * 10;
+  const x = series((i) => frames[i].x + (soon.x - start.x) * early(i) + pull(i, 0), 0.035);
+  const z = series((i) => frames[i].y + (soon.y - start.y) * early(i) + pull(i, 1), 0.035);
+  const yaw = series((i) => frames[i].facing, 0.05);
+  const rate = (a: Float64Array, i: number, d = 5) => {
+    const [l, r] = [Math.max(i - d, 0), Math.min(i + d, n - 1)];
+    return ((a[r] - a[l]) / (r - l)) * RATE;
+  };
+  const vx = series((i) => rate(x, i));
+  const vz = series((i) => rate(z, i));
+  const speed = series((i) => Math.hypot(vx[i], vz[i]), 0.04);
+  const run = series((i) => clamp(speed[i] / 7, 0, 1), 0.08);
 
-    if (m.reach > 0.02 && !m.sliding) {
-      const [c, s] = [Math.cos(m.angle), Math.sin(m.angle)];
-      const leg = -fs * c + fc * s > 0 ? 1 : 0;
-      feet[leg].p = mix(feet[leg].p, [c * 0.85, 0.1, s * 0.85], m.reach);
-      drop += 0.2 * m.reach;
-    }
+  // Runners lean into cuts and into acceleration.
+  const tilt = (a: number) => clamp(a / 9.8, -0.5, 0.5) * 0.42;
+  const leanX = series((i) => tilt(rate(vx, i)), 0.07);
+  const leanZ = series((i) => tilt(rate(vz, i)), 0.07);
+  const ready = series((i) => (keeper ? 1 - clamp(speed[i] / 4, 0, 1) : 0), 0.1);
 
-    const bob = 0.035 * run * Math.cos(f.gait * 2);
-    const pelvisY = 0.93 - drop + bob;
-    const lean = 0.03 + 0.15 * run + (keeper && run < 0.4 ? 0.16 : 0);
+  // A jump lifts the whole body, legs included, so aim the foot that much lower.
+  const aims = contacts.map((c): Contact => {
+    const up = player.frame(c.t).motion.lift * JUMP * k;
+    return { ...c, at: [c.at[0], c.at[1] - up, c.at[2]] };
+  });
+  const foot = planFeet({ start: time(0), x, z, yaw, speed }, aims, {
+    scale: k,
+    width: keeper ? 0.2 : 0.13,
+    kicking,
+    phase: hash(player.data.id),
+  });
+
+  // Ankles and toes in body lengths, measured from the point under the hips.
+  const lunging: (0 | 1)[] = [];
+  const legs = frames.map((f, i) => {
+    const m = f.motion;
+    const [fc, fs] = [Math.cos(yaw[i]), Math.sin(yaw[i])];
+    const lunge = m.sliding ? 0 : m.reach;
+    const outward = -fs * Math.cos(m.angle) + fc * Math.sin(m.angle) > 0 ? 1 : 0;
+    // Stay on the same leg for the whole lunge.
+    lunging.push(lunge > 0 && i > 0 && frames[i - 1].motion.reach > 0 ? lunging[i - 1] : outward);
+    return SIDES.map((s) => {
+      const p = foot(s, time(i));
+      const pitch = p.pitch + 0.9 * m.lift;
+      const [c, d] = [Math.cos(p.yaw), Math.sin(p.yaw)];
+      let toe: V3 = [(p.x - x[i]) / k, p.y / k + 0.04, (p.z - z[i]) / k];
+      let ankle: V3 = [toe[0] - c * FOOT * Math.cos(pitch), toe[1] + 0.03 + FOOT * Math.sin(pitch), toe[2] - d * FOOT * Math.cos(pitch)];
+      let down = p.down;
+      if (lunge > 0 && s === lunging[i]) {
+        const [a, b] = [Math.cos(m.angle), Math.sin(m.angle)];
+        const w = smooth(lunge);
+        ankle = mix(ankle, [a * 0.78, 0.09, b * 0.78], w);
+        toe = mix(toe, [a * (0.78 + FOOT), 0.12, b * (0.78 + FOOT)], w);
+        down = Math.max(down, w);
+      }
+      return { ankle, toe, down };
+    });
+  });
+
+  // The hips sit as high as the planted legs allow, and rise and fall with each step.
+  const split = series((i) => {
+    const [l, r] = legs[i].map((leg) => leg.ankle[0] * Math.cos(yaw[i]) + leg.ankle[2] * Math.sin(yaw[i]));
+    return clamp((r - l) / 0.85, -1, 1);
+  }, 0.03);
+  const height = series((i) => {
+    const flight = legs[i].every((leg) => leg.down < 0.5) ? 0.03 * run[i] : 0;
+    let y = 0.9 - 0.06 * run[i] - 0.05 * ready[i] + flight;
+    legs[i].forEach((leg) => {
+      const flat = Math.min(Math.hypot(leg.ankle[0], leg.ankle[2]), LEG);
+      const most = leg.ankle[1] + 0.03 + Math.sqrt((LEG * 0.97) ** 2 - Math.min(flat, LEG * 0.8) ** 2);
+      if (most < y) y += (most - y) * leg.down;
+    });
+    return Math.max(y, 0.6);
+  }, 0.03);
+
+  const poses = frames.slice(lead).map((f, at) => {
+    const i = at + lead;
+    const m = f.motion;
+    const [fc, fs] = [Math.cos(yaw[i]), Math.sin(yaw[i])];
+    const pelvisY = height[i];
+    const lean = 0.03 + 0.17 * run[i] + 0.16 * ready[i];
     const pelvis: V3 = [0, pelvisY, 0];
-    const chest: V3 = [fc * lean + leanX, pelvisY + 0.42, fs * lean + leanZ];
-    const neck: V3 = [fc * lean * 1.25 + leanX * 1.3, pelvisY + 0.55, fs * lean * 1.25 + leanZ * 1.3];
-    const head: V3 = [fc * (lean * 1.35 + 0.03) + leanX * 1.45, pelvisY + 0.76, fs * (lean * 1.35 + 0.03) + leanZ * 1.45];
+    const chest: V3 = [fc * lean + leanX[i], pelvisY + 0.42, fs * lean + leanZ[i]];
+    const neck: V3 = [fc * lean * 1.25 + leanX[i] * 1.3, pelvisY + 0.55, fs * lean * 1.25 + leanZ[i] * 1.3];
+    const head: V3 = [fc * (lean * 1.35 + 0.03) + leanX[i] * 1.45, pelvisY + 0.76, fs * (lean * 1.35 + 0.03) + leanZ[i] * 1.45];
 
-    const armSwing = Math.cos(f.gait) * run;
-    const turn = f.facing + armSwing * 0.18 + twist * 0.35 * (kicking ? -1 : 1);
-    const side: V3 = [-Math.sin(turn), 0, Math.cos(turn)];
+    // Hips turn with the leading leg, shoulders and arms turn against it.
+    const turned = (a: number): V3 => [-Math.sin(a), 0, Math.cos(a)];
+    const hips = turned(yaw[i] - split[i] * 0.24);
+    const side = turned(yaw[i] + split[i] * 0.26);
     const joints = empty(side);
     Object.assign(joints, { pelvis, chest, neck, head });
 
     for (const s of SIDES) {
       const sign = s ? 1 : -1;
-      joints.hip[s] = [-fs * 0.1 * sign, pelvisY - 0.03, fc * 0.1 * sign];
+      joints.hip[s] = [hips[0] * 0.1 * sign, pelvisY - 0.03, hips[2] * 0.1 * sign];
       joints.shoulder[s] = add(chest, [side[0] * 0.21 * sign, 0.06, side[2] * 0.21 * sign]);
-      // Arms swing against the legs. Keepers hold them wide and ready.
-      const ready = keeper ? 1 - clamp(v / 4, 0, 1) : 0;
-      const a = (s ? 1 : -1) * armSwing * 0.95 + ready * 0.35;
-      const out = 0.07 + 0.05 * run + 0.2 * ready + 0.25 * Math.abs(twist);
-      const bend = 0.25 + 1.25 * run + 0.7 * ready;
+      const a = -sign * split[i] * (0.35 + 0.6 * run[i]) + ready[i] * 0.35;
+      const out = 0.07 + 0.05 * run[i] + 0.2 * ready[i];
+      const bend = 0.25 + 1.2 * run[i] + 0.7 * ready[i];
       const along = (dir: number, len: number, wide: number): V3 => [
         fc * Math.sin(dir) * len + side[0] * wide * sign,
         -Math.cos(dir) * len,
         fs * Math.sin(dir) * len + side[2] * wide * sign,
       ];
       joints.elbow[s] = add(joints.shoulder[s], along(a, 0.27, out));
-      joints.hand[s] = add(joints.elbow[s], along(a + bend, 0.25, ready * 0.1));
+      joints.hand[s] = add(joints.elbow[s], along(a + bend, 0.25, ready[i] * 0.1));
 
-      const ankle = within(joints.hip[s], feet[s].p, (THIGH + SHIN) * 0.985);
+      const leg = legs[i][s];
+      const ankle = within(joints.hip[s], leg.ankle);
       joints.ankle[s] = ankle;
-      joints.knee[s] = knee(joints.hip[s], ankle, [fc, 0.15, fs]);
-      const p = feet[s].point;
-      joints.toe[s] = add(ankle, [fc * 0.17 * Math.cos(p), -0.03 - 0.17 * Math.sin(p), fs * 0.17 * Math.cos(p)]);
+      joints.toe[s] = add(ankle, sub(leg.toe, leg.ankle));
+      // Knees point where the body faces, and a little outwards.
+      joints.knee[s] = knee(joints.hip[s], ankle, [fc + hips[0] * 0.12 * sign, 0.25, fs + hips[2] * 0.12 * sign]);
     }
 
     const lying = m.stretch > 0.01 ? groundPose(m.diving ? "dive" : m.sliding ? "slide" : "fall", m.angle) : undefined;
     const place = (a: V3, b?: V3): V3 => {
       const p = b ? mix(a, b, m.stretch) : a;
-      return [rx + p[0] * k, (p[1] + m.lift * (m.diving ? 0.9 : 0.75)) * k, rz + p[2] * k];
+      return [x[i] + p[0] * k, (p[1] + m.lift * (m.diving ? 0.9 : JUMP)) * k, z[i] + p[2] * k];
     };
     const out = empty(lying ? unit(mix(side, lying.side, m.stretch)) : side);
     for (const name of ["pelvis", "chest", "neck", "head"] as const) out[name] = place(joints[name], lying?.[name]);
     for (const name of ["shoulder", "elbow", "hand", "hip", "knee", "ankle", "toe"] as const)
       for (const s of SIDES) out[name][s] = place(joints[name][s], lying?.[name][s]);
     return out;
+  });
+
+  return function pose(t: number): Joints {
+    const f = clamp(t * RATE, 0, poses.length - 1);
+    const i = Math.min(Math.floor(f), poses.length - 2);
+    return between(poses[i], poses[i + 1], f - i);
   };
+}
+
+function between(a: Joints, b: Joints, w: number): Joints {
+  const two = (p: [V3, V3], q: [V3, V3]): [V3, V3] => [mix(p[0], q[0], w), mix(p[1], q[1], w)];
+  return {
+    side: unit(mix(a.side, b.side, w)),
+    pelvis: mix(a.pelvis, b.pelvis, w), chest: mix(a.chest, b.chest, w), neck: mix(a.neck, b.neck, w), head: mix(a.head, b.head, w),
+    shoulder: two(a.shoulder, b.shoulder), elbow: two(a.elbow, b.elbow), hand: two(a.hand, b.hand),
+    hip: two(a.hip, b.hip), knee: two(a.knee, b.knee), ankle: two(a.ankle, b.ankle), toe: two(a.toe, b.toe),
+  };
+}
+
+/** Rounds off sudden changes. `spread` is in seconds. */
+function blur(a: Float64Array, spread: number) {
+  if (!spread) return a;
+  const reach = Math.ceil(spread * RATE * 2.5);
+  const weights = Array.from({ length: 2 * reach + 1 }, (_, j) => Math.exp(-0.5 * ((j - reach) / RATE / spread) ** 2));
+  const total = weights.reduce((s, w) => s + w, 0);
+  return a.map((_, i) => weights.reduce((s, w, j) => s + w * a[clamp(i + j - reach, 0, a.length - 1)], 0) / total);
+}
+
+/** A steady number from 0 to 2 for each player, so nobody runs in step. */
+function hash(id: string) {
+  let h = 7;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 997;
+  return (h / 997) * 2;
 }
 
 /** Bodies on the ground, described as [forward, up, right] and turned to the way they go down. */
@@ -216,10 +291,14 @@ function knee(hip: V3, ankle: V3, forward: V3): V3 {
   return [hip[0] + d[0] / 2 + bend[0] * h, hip[1] + d[1] / 2 + bend[1] * h, hip[2] + d[2] / 2 + bend[2] * h];
 }
 
-function within(from: V3, to: V3, max: number): V3 {
+/** Keeps an ankle in reach. The last bit eases off, so the knee never snaps straight. */
+function within(from: V3, to: V3): V3 {
   const d = sub(to, from);
   const len = Math.hypot(...d);
-  return len <= max ? to : [from[0] + (d[0] * max) / len, from[1] + (d[1] * max) / len, from[2] + (d[2] * max) / len];
+  const [soft, most] = [LEG * 0.93, LEG * 0.992];
+  if (len <= soft) return to;
+  const reach = soft + (most - soft) * (1 - Math.exp(-(len - soft) / (most - soft)));
+  return [from[0] + (d[0] * reach) / len, from[1] + (d[1] * reach) / len, from[2] + (d[2] * reach) / len];
 }
 
 function empty(side: V3): Joints {
@@ -235,7 +314,6 @@ const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const mix = (a: V3, b: V3, w: number): V3 => [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w, a[2] + (b[2] - a[2]) * w];
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
-const fract = (v: number) => v - Math.floor(v);
 const smooth = (u: number) => u * u * (3 - 2 * u);
 function unit(a: V3): V3 {
   const l = Math.hypot(...a) || 1;
