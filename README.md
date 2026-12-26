@@ -1,0 +1,49 @@
+# GOAL GAME
+
+A daily "guess the goal" soccer game. Phase 1 is done: the animation engine, the movement checks and three draft goals.
+
+## Run it on your computer
+
+1. Install Node.js 22 or newer from https://nodejs.org (choose the LTS version).
+2. Open a terminal in this folder and run these two commands:
+
+```
+npm install
+npm run dev
+```
+
+3. Open http://localhost:3000/lab in your browser.
+
+Press Ctrl+C in the terminal to stop it.
+
+## Other commands
+
+| Command | What it does |
+| --- | --- |
+| `npm run check:goals` | Checks the movement in every goal file and lists each problem with its goal, time and player |
+| `npm test` | Runs the automatic tests |
+| `npm run build:preview` | Packs the test page into one file, `preview/index.html` |
+
+## Where things are
+
+| Place | What it holds |
+| --- | --- |
+| `config/game.ts` | The game's name |
+| `goals/` | One JSON file per goal |
+| `lib/engine/` | The one engine that plays every goal, and the movement checks |
+| `lib/goals/schema.ts` | The goal file format |
+| `app/lab/` | The movement test page. It shows answers, so it is switched off on the live site |
+
+## Extra fields in the goal format
+
+These are optional additions to the format in the brief.
+
+- `camera[].x` moves the camera sideways.
+- `players[].role: "keeper"` draws arms and keeps the player facing the ball.
+- `events[].type: "dive"`, `duration`, `spin`, and `tackle: true`, which marks real contact for the overlap check.
+- `ball[].player` and `ball[].receiver` say who hits the ball and who gets it.
+- `ball[].startHeight` and `endHeight` are in metres. `curve` is the widest sideways bend in metres, and positive bends to the right.
+- `ball[].hits` is `left-post`, `right-post` or `bar`.
+- `review` lists what is confirmed and what still needs checking against footage.
+
+`strikePose` is accepted, but the close-up drawing is not built yet.

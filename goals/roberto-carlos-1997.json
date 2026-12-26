@@ -1,0 +1,243 @@
+{
+  "id": "roberto-carlos-1997",
+  "status": "draft",
+  "difficulty": 1,
+  "scorer": "Roberto Carlos",
+  "acceptedAnswers": [
+    "Roberto Carlos",
+    "Roberto Carlos da Silva"
+  ],
+  "attackingTeam": "Brazil",
+  "defendingTeam": "France",
+  "competition": "Tournoi de France",
+  "stage": "Group match",
+  "year": 1997,
+  "finalScore": "France 1-1 Brazil",
+  "tags": [
+    "friendly-tournament",
+    "free-kick",
+    "long-range"
+  ],
+  "referenceUrl": "",
+  "duration": 6,
+  "strikeTime": 3.3,
+  "camera": [
+    { "t": 0, "x": 38, "y": 26, "zoom": 1.7 },
+    { "t": 3.3, "x": 38, "y": 24, "zoom": 1.7 },
+    { "t": 4.5, "x": 38, "y": 13, "zoom": 2.2 },
+    { "t": 6, "x": 37.5, "y": 9, "zoom": 2.4 }
+  ],
+  "players": [
+    {
+      "id": "scorer",
+      "side": "attack",
+      "label": "Roberto Carlos",
+      "key": true,
+      "path": [
+        { "t": 0, "x": 37.6, "y": 50.4 },
+        { "t": 0.5, "x": 37.6, "y": 49.7 },
+        { "t": 0.95, "x": 37.7, "y": 48.5 },
+        { "t": 1.35, "x": 37.8, "y": 47.4 },
+        { "t": 2, "x": 38, "y": 43.8 },
+        { "t": 2.7, "x": 38.3, "y": 39.4 },
+        { "t": 3.3, "x": 38.6, "y": 35.6 },
+        { "t": 3.75, "x": 39.1, "y": 33.2 },
+        { "t": 4.4, "x": 39.3, "y": 31.6 },
+        { "t": 5.5, "x": 39.2, "y": 30.9 }
+      ]
+    },
+    {
+      "id": "wall1",
+      "side": "defend",
+      "label": "",
+      "key": true,
+      "path": [
+        { "t": 0, "x": 37, "y": 25.9 },
+        { "t": 3.45, "x": 37, "y": 25.9 },
+        { "t": 4.3, "x": 36.7, "y": 25.2 },
+        { "t": 5.2, "x": 36.5, "y": 24.7 }
+      ],
+      "events": [
+        { "t": 3.34, "type": "jump", "duration": 0.5 },
+        {
+          "t": 3.95,
+          "type": "turn",
+          "towards": [36.5, 0],
+          "duration": 0.4
+        }
+      ]
+    },
+    {
+      "id": "wall2",
+      "side": "defend",
+      "label": "Zinedine Zidane",
+      "key": true,
+      "path": [
+        { "t": 0, "x": 37.8, "y": 25.9 },
+        { "t": 3.45, "x": 37.8, "y": 25.9 },
+        { "t": 4.3, "x": 37.5, "y": 25.2 },
+        { "t": 5.2, "x": 37.3, "y": 24.7 }
+      ],
+      "events": [
+        { "t": 3.3699999999999997, "type": "jump", "duration": 0.5 },
+        {
+          "t": 3.99,
+          "type": "turn",
+          "towards": [36.5, 0],
+          "duration": 0.4
+        }
+      ]
+    },
+    {
+      "id": "wall3",
+      "side": "defend",
+      "label": "",
+      "key": true,
+      "path": [
+        { "t": 0, "x": 38.6, "y": 25.9 },
+        { "t": 3.45, "x": 38.6, "y": 25.9 },
+        { "t": 4.3, "x": 38.300000000000004, "y": 25.2 },
+        { "t": 5.2, "x": 38.1, "y": 24.7 }
+      ],
+      "events": [
+        { "t": 3.4, "type": "jump", "duration": 0.5 },
+        {
+          "t": 4.03,
+          "type": "turn",
+          "towards": [36.5, 0],
+          "duration": 0.4
+        }
+      ]
+    },
+    {
+      "id": "wall4",
+      "side": "defend",
+      "label": "",
+      "key": true,
+      "path": [
+        { "t": 0, "x": 39.4, "y": 25.9 },
+        { "t": 3.45, "x": 39.4, "y": 25.9 },
+        { "t": 4.3, "x": 39.1, "y": 25.2 },
+        { "t": 5.2, "x": 38.9, "y": 24.7 }
+      ],
+      "events": [
+        { "t": 3.4299999999999997, "type": "jump", "duration": 0.5 },
+        {
+          "t": 4.07,
+          "type": "turn",
+          "towards": [36.5, 0],
+          "duration": 0.4
+        }
+      ]
+    },
+    {
+      "id": "att2",
+      "side": "attack",
+      "label": "",
+      "key": false,
+      "path": [
+        { "t": 0, "x": 28.5, "y": 21.5 },
+        { "t": 2.8, "x": 28.8, "y": 21.2 },
+        { "t": 3.4, "x": 29.4, "y": 19.8 },
+        { "t": 4.4, "x": 31.2, "y": 13.6 },
+        { "t": 5.4, "x": 32.2, "y": 11 }
+      ]
+    },
+    {
+      "id": "def5",
+      "side": "defend",
+      "label": "",
+      "key": false,
+      "path": [
+        { "t": 0, "x": 30, "y": 20.4 },
+        { "t": 3, "x": 30, "y": 20.2 },
+        { "t": 3.7, "x": 30.8, "y": 18.6 },
+        { "t": 4.6, "x": 32.6, "y": 13 },
+        { "t": 5.4, "x": 33.6, "y": 10.6 }
+      ]
+    },
+    {
+      "id": "att3",
+      "side": "attack",
+      "label": "",
+      "key": false,
+      "path": [
+        { "t": 0, "x": 45.6, "y": 22 },
+        { "t": 2.8, "x": 45.4, "y": 21.6 },
+        { "t": 3.4, "x": 45, "y": 20 },
+        { "t": 4.4, "x": 43.4, "y": 14.2 },
+        { "t": 5.4, "x": 42.6, "y": 11.8 }
+      ]
+    },
+    {
+      "id": "def6",
+      "side": "defend",
+      "label": "",
+      "key": false,
+      "path": [
+        { "t": 0, "x": 44.2, "y": 20.8 },
+        { "t": 3, "x": 44, "y": 20.6 },
+        { "t": 3.7, "x": 43.6, "y": 18.8 },
+        { "t": 4.6, "x": 41.8, "y": 13.2 },
+        { "t": 5.4, "x": 41.2, "y": 11.2 }
+      ]
+    },
+    {
+      "id": "keeper",
+      "side": "defend",
+      "role": "keeper",
+      "label": "Fabien Barthez",
+      "key": true,
+      "path": [
+        { "t": 0, "x": 33.6, "y": 0.9 },
+        { "t": 2.9, "x": 33.8, "y": 0.9 },
+        { "t": 4.15, "x": 33.9, "y": 0.9 },
+        { "t": 4.5, "x": 34.4, "y": 0.8 },
+        { "t": 5.2, "x": 34.8, "y": 0.7 }
+      ]
+    }
+  ],
+  "ball": [
+    {
+      "type": "loose",
+      "from": 0,
+      "to": 3.3,
+      "path": [
+        [39, 35],
+        [39, 35]
+      ],
+      "height": 0
+    },
+    {
+      "type": "shot",
+      "from": 3.3,
+      "to": 4.5,
+      "path": [
+        [39, 35],
+        [37.5, 0]
+      ],
+      "curve": 2.8,
+      "height": 1.5,
+      "endHeight": 0.7,
+      "player": "scorer",
+      "hits": "right-post"
+    }
+  ],
+  "review": {
+    "confirmed": [
+      "Match, year and final score 1-1, 21st minute",
+      "About 35 m out, struck with the outside of the left foot, long stuttering run-up from the centre circle",
+      "Four-man wall with Zidane in it, ball starts wide right, bends back and goes in off the inside of the right post",
+      "Barthez stays still"
+    ],
+    "unsure": [
+      "Where the free kick is, side to side. One source says well right of centre. It is drawn 5 m right of the middle.",
+      "The size of the bend. It is drawn 2.8 m off the straight line at its widest.",
+      "Flight time and speed. It is drawn at 1.2 s, about 35 m/s off the foot. Sources give 130 to 137 km/h.",
+      "The height of the ball over its flight, and at the post",
+      "Which place in the wall is Zidane's, and whether the wall jumped",
+      "The rhythm of the run-up steps",
+      "The two attackers and two markers near the box are placeholders"
+    ]
+  }
+}

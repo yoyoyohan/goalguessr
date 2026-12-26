@@ -1,0 +1,105 @@
+import { z } from "zod";
+
+const time = z.number().min(0);
+const xy = z.tuple([z.number(), z.number()]);
+
+const pathPoint = z.strictObject({
+  t: time,
+  x: z.number(),
+  y: z.number(),
+  /** A hard cut: slow down, change direction, accelerate away. Never smoothed into a curve. */
+  sharp: z.boolean().optional(),
+});
+
+const playerEvent = z.strictObject({
+  t: time,
+  type: z.enum(["lunge", "slide", "fall", "jump", "turn", "feint", "dive"]),
+  towards: xy.optional(),
+  /** Seconds. Each motion has a sensible default. */
+  duration: z.number().positive().optional(),
+  /** Which way round a turn goes, seen from above. */
+  spin: z.enum(["clockwise", "anticlockwise"]).optional(),
+  /** Marks real contact, so the overlap check allows it. */
+  tackle: z.boolean().optional(),
+});
+
+const player = z.strictObject({
+  id: z.string().min(1),
+  side: z.enum(["attack", "defend"]),
+  role: z.enum(["keeper", "field"]).optional(),
+  label: z.string(),
+  key: z.boolean(),
+  path: z.array(pathPoint).min(1),
+  events: z.array(playerEvent).optional(),
+});
+
+const segmentBase = { from: time, to: time };
+const flight = {
+  ...segmentBase,
+  /** Start point, optional points in between, end point. */
+  path: z.array(xy).min(2),
+  /** Largest sideways bend in metres. Positive bulges to the right of the direction of travel. */
+  curve: z.number().optional(),
+  /** Peak height in metres. */
+  height: z.number().min(0).optional(),
+  startHeight: z.number().min(0).optional(),
+  endHeight: z.number().min(0).optional(),
+  /** Who hits it. If left out, whoever had the ball just before. */
+  player: z.string().optional(),
+  /** Who it arrives at. If left out, whoever has the ball next. */
+  receiver: z.string().optional(),
+};
+
+const ballSegment = z.discriminatedUnion("type", [
+  z.strictObject({
+    type: z.literal("dribble"),
+    ...segmentBase,
+    player: z.string(),
+    touches: z.array(z.strictObject({ t: time, x: z.number(), y: z.number() })).min(1),
+  }),
+  z.strictObject({ type: z.literal("pass"), ...flight }),
+  z.strictObject({ type: z.literal("cross"), ...flight }),
+  z.strictObject({
+    type: z.literal("shot"),
+    ...flight,
+    hits: z.enum(["left-post", "right-post", "bar"]).optional(),
+  }),
+  z.strictObject({ type: z.literal("loose"), ...flight }),
+]);
+
+export const goalSchema = z.strictObject({
+  id: z.string().min(1),
+  status: z.enum(["draft", "verified"]),
+  difficulty: z.number().int().min(1).max(5),
+  scorer: z.string().min(1),
+  acceptedAnswers: z.array(z.string()).min(1),
+  attackingTeam: z.string(),
+  defendingTeam: z.string(),
+  competition: z.string(),
+  stage: z.string(),
+  year: z.number().int(),
+  finalScore: z.string(),
+  tags: z.array(z.string()),
+  referenceUrl: z.string(),
+  duration: z.number().positive(),
+  strikeTime: time,
+  strikePose: z
+    .enum(["volley", "diving-header", "standing-header", "bicycle", "chip", "toe-poke", "backheel"])
+    .optional(),
+  /** x defaults to the middle of the pitch. zoom 1 shows the full width. */
+  camera: z
+    .array(z.strictObject({ t: time, x: z.number().optional(), y: z.number(), zoom: z.number().positive() }))
+    .min(1),
+  players: z.array(player).min(1),
+  ball: z.array(ballSegment).min(1),
+  /** Editor-only notes. Never sent to players. */
+  review: z
+    .strictObject({ unsure: z.array(z.string()), confirmed: z.array(z.string()).optional() })
+    .optional(),
+});
+
+export type Goal = z.infer<typeof goalSchema>;
+export type GoalPlayer = Goal["players"][number];
+export type PlayerEvent = NonNullable<GoalPlayer["events"]>[number];
+export type BallSegment = Goal["ball"][number];
+export type PathPoint = GoalPlayer["path"][number];
