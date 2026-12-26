@@ -94,6 +94,12 @@ function checkStructure(goal: Goal, add: Add) {
     for (const id of named) if (id && !ids.has(id)) add(s.from, id, "structure", "The ball uses a player who is not in this goal");
     if (s.to <= s.from) add(s.from, "ball", "structure", "A ball segment must end after it starts");
     if (i > 0 && Math.abs(s.from - goal.ball[i - 1].to) > 0.02) add(s.from, "ball", "structure", "Ball segments must follow each other with no gap");
+    if (s.track) {
+      const times = s.track.map((p) => p[0]);
+      if (times.some((t, n) => n > 0 && t <= times[n - 1])) add(s.from, "ball", "structure", "Track times must go up");
+      if (Math.abs(times[0] - s.from) > 0.02 || Math.abs(times[times.length - 1] - s.to) > 0.02)
+        add(s.from, "ball", "structure", "A ball track must start and end with its segment");
+    }
     if (s.type === "dribble")
       s.touches.forEach((k, n) => {
         if (k.t < s.from || k.t > s.to || (n > 0 && k.t <= s.touches[n - 1].t)) add(k.t, s.player, "structure", "Touch times must go up and stay inside the dribble");

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { compileGoal } from "../lib/engine/compile";
 import { loadGoals } from "../lib/goals/load";
 import { createFigure } from "../lib/three/figure";
+import { createFraming, followAngle } from "../lib/three/framing";
 
 const get = (id: string) => compileGoal(loadGoals().find((g) => g.id === id)!);
 type Compiled = ReturnType<typeof compileGoal>;
@@ -55,15 +56,53 @@ describe("Roberto Carlos 1997", () => {
   });
 });
 
-describe("Bergkamp 1998", () => {
-  const c = get("bergkamp-1998");
-  const speed = (t: number) => gap(c.ball(t + 0.02), c.ball(t)) / 0.02;
+describe("Bergkamp 2002", () => {
+  const c = get("bergkamp-2002");
 
-  it("kills the long pass with the first touch", () => {
-    expect(speed(3.5)).toBeGreaterThan(14);
-    expect(speed(4.0)).toBeLessThan(6);
+  it("sends the ball round one side of Dabizas and runs round the other", () => {
+    const flick = c.goal.ball[2].from;
+    let t = flick;
+    while (c.ball(t).y > at(c, "dab", t).y) t += 0.01;
+    expect(c.ball(t).x).toBeLessThan(at(c, "dab", t).x);
+    while (at(c, "scorer", t).y > at(c, "dab", t).y) t += 0.01;
+    expect(at(c, "scorer", t).x).toBeGreaterThan(at(c, "dab", t).x);
   });
-  it("then cuts inside", () => expect(c.ball(5.3).x).toBeLessThan(c.ball(4.2).x - 1));
+  it("lifts the ball with the flick", () => expect(c.ball(c.goal.ball[2].from + 0.4).z).toBeGreaterThan(0.8));
+});
+
+describe("traced ball paths", () => {
+  const traced = loadGoals().flatMap((g) => g.ball.filter((s) => s.track).map((s) => [`${g.id} ${s.type} at ${s.from}s`, g, s] as const));
+
+  it.each(traced)("%s goes through every reading", (_, g, s) => {
+    const { ball } = compileGoal(g);
+    for (const [t, x, y, z] of s.track!) {
+      const b = ball(Math.min(Math.max(t, s.from + 1e-6), s.to - 1e-6));
+      expect(Math.hypot(b.x - x, b.y - y, b.z - z)).toBeLessThan(0.05);
+    }
+  });
+
+  it("makes the Çalhanoğlu free kick swerve late", () => {
+    const c = get("calhanoglu-2014");
+    const bend = (a: number, b: number) => Math.abs(c.ball(b).x - c.ball(a).x);
+    const s = c.goal.strikeTime;
+    expect(bend(s + 0.45, s + 0.8)).toBeLessThan(0.6);
+    expect(bend(s + 0.8, c.goalTime)).toBeGreaterThan(1.2);
+  });
+});
+
+describe("camera", () => {
+  it.each(loadGoals().map((g) => [g.id, g] as const))("%s has no camera shake", (_, g) => {
+    const c = compileGoal(g);
+    const { framing } = createFraming(c);
+    const step = 1 / 30;
+    const views = Array.from({ length: Math.floor(g.duration / step) }, (_, i) => framing(i * step, followAngle(c), 0.72, true));
+    // How suddenly the picture changes pace, in screen widths a second squared.
+    const jolt = views.slice(2).map((v, i) => {
+      const [a, b] = [views[i], views[i + 1]];
+      return Math.hypot(v.x - 2 * b.x + a.x, v.z - 2 * b.z + a.z, v.span - 2 * b.span + a.span) / step ** 2 / b.span;
+    });
+    expect(Math.max(...jolt)).toBeLessThan(4);
+  });
 });
 
 describe("celebrations", () => {

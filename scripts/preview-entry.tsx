@@ -6,7 +6,7 @@ import { createRoot } from "react-dom/client";
 import { MovementLab } from "../components/MovementLab";
 import pavard from "../goals/pavard-2018.json";
 import kroos from "../goals/kroos-2018.json";
-import bergkamp from "../goals/bergkamp-1998.json";
+import bergkamp from "../goals/bergkamp-2002.json";
 import carlos from "../goals/roberto-carlos-1997.json";
 import neymar from "../goals/neymar-2011.json";
 import rakitic from "../goals/rakitic-2018.json";

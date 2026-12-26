@@ -55,9 +55,10 @@ export function createScene(canvas: HTMLCanvasElement, labels: HTMLCanvasElement
     renderer.setSize(width, height, false);
 
     camera.aspect = width / height;
-    const off = options.follow && !options.reducedMotion ? swing(t) : { turn: 0, tilt: 0 };
+    const swinging = Boolean(options.follow && !options.reducedMotion);
+    const off = swinging ? swing(t) : { turn: 0, tilt: 0 };
     const angle = { turn: from.turn + off.turn, tilt: Math.max(from.tilt + off.tilt, 0.12) };
-    const { x, z, span } = framing(t, angle, camera.aspect);
+    const { x, z, span } = framing(t, from, camera.aspect, swinging);
     const distance = span / 2 / (Math.tan((LENS * Math.PI) / 360) * camera.aspect);
     target.set(x, 0.9, z);
     camera.position.set(

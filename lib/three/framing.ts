@@ -10,6 +10,11 @@ type P = [number, number];
 const TIGHTEST = 12;
 /** Closer in for the celebration. */
 const TIGHTEST_AFTER = 5.6;
+/** Camera samples a second, and how far before and after the clip they run. */
+const SAMPLES = 30;
+const MARGIN = 1.5;
+/** Seconds. Higher is steadier, but slower to follow the ball. */
+const STEADY = 0.5;
 const POSTS: P[] = [
   [PITCH.leftPost - 0.4, 0],
   [PITCH.rightPost + 0.4, 0],
@@ -31,7 +36,7 @@ export function followAngle(goal: CompiledGoal): Angle {
 /**
  * Works out the camera for any moment, so nobody has to set it by hand. The ball
  * and whoever is on it are always in the picture, and the goal comes in as the
- * chance gets close. Averaging over about a second keeps it steady.
+ * chance gets close.
  */
 export function createFraming(goal: CompiledGoal) {
   const segments = goal.goal.ball;
@@ -63,11 +68,13 @@ export function createFraming(goal: CompiledGoal) {
     if (!w) return wanted(t);
     const now = Math.min(t, goal.goal.duration);
     const hero = place(scorerId, now) ?? [PITCH.centreX, 0];
-    const company = goal.players
-      .map((p) => p.position(now))
-      .map((p): P => [p.x, p.y])
-      .filter((p) => Math.hypot(p[0] - hero[0], p[1] - hero[1]) < 2.6);
-    return [...wanted(t).map((p) => mix(p, hero, w)), ...company.map((p) => mix(hero, p, w))];
+    // Let people in gradually as they arrive. Popping them in would jolt the camera.
+    const company = goal.players.map((p): P => {
+      const q = p.position(now);
+      const near = smooth((4.2 - Math.hypot(q.x - hero[0], q.y - hero[1])) / 2.2);
+      return mix(hero, [q.x, q.y], near * w);
+    });
+    return [...wanted(t).map((p) => mix(p, hero, w)), ...company];
   }
 
   function wanted(t: number): P[] {
@@ -96,15 +103,24 @@ export function createFraming(goal: CompiledGoal) {
     return points;
   }
 
-  function framing(t: number, angle: Angle, aspect: number) {
-    const [c, s] = [Math.cos(angle.turn), Math.sin(angle.turn)];
+  // What has to be in the picture, sampled once for the whole clip and a little either side.
+  const count = Math.ceil((goal.goal.duration + 2 * MARGIN) * SAMPLES) + 1;
+  const time = (i: number) => i / SAMPLES - MARGIN;
+  const subjects = Array.from({ length: count }, (_, i) => celebrating(time(i)));
+  let shot: { key: string; x: number[]; z: number[]; span: number[] } | undefined;
+
+  /**
+   * Plans the whole camera move in one go, the way an operator who knows the goal
+   * would: wide enough early, then long slow curves instead of chasing each touch.
+   */
+  function plan(angle: Angle, aspect: number, follow: boolean) {
     const flatten = Math.sin(angle.tilt);
-    let [x, z, span, sum] = [0, 0, 0, 0];
-    for (let i = -6; i <= 6; i++) {
-      const w = Math.exp(-((i / 4) ** 2));
-      const at = t + 0.15 + i * 0.1;
+    const [x, z, span]: number[][] = [[], [], []];
+    subjects.forEach((points, i) => {
+      const turn = angle.turn + (follow ? swing(time(i)).turn : 0);
+      const [c, s] = [Math.cos(turn), Math.sin(turn)];
       let [l, r, near, far] = [Infinity, -Infinity, -Infinity, Infinity];
-      for (const [px, pz] of celebrating(at)) {
+      for (const [px, pz] of points) {
         // Sideways and towards the camera, as the camera sees them.
         const across = px * c - pz * s;
         const toward = px * s + pz * c;
@@ -112,14 +128,23 @@ export function createFraming(goal: CompiledGoal) {
       }
       const across = (l + r) / 2;
       const toward = (near + far) / 2;
-      x += (across * c + toward * s) * w;
-      z += (-across * s + toward * c) * w;
+      x.push(across * c + toward * s);
+      z.push(-across * s + toward * c);
       // Things nearer the camera look bigger, so deep pictures need extra room.
       const deep = near - far;
-      span += Math.max(TIGHTEST + (TIGHTEST_AFTER - TIGHTEST) * after(at), (r - l) * 1.14 + 4 + deep * 0.12, (deep * flatten + 4.5) * aspect * 1.3) * w;
-      sum += w;
-    }
-    return { x: x / sum, z: z / sum, span: span / sum };
+      const tightest = TIGHTEST + (TIGHTEST_AFTER - TIGHTEST) * after(time(i));
+      span.push(Math.max(tightest, (r - l) * 1.14 + 4 + deep * 0.12, (deep * flatten + 4.5) * aspect * 1.3));
+    });
+    return { x: steady(x), z: steady(z), span: steady(widest(span)) };
+  }
+
+  function framing(t: number, angle: Angle, aspect: number, follow = false) {
+    const key = [angle.turn, angle.tilt, aspect, follow].join();
+    if (shot?.key !== key) shot = { key, ...plan(angle, aspect, follow) };
+    const at = Math.min(Math.max((t + MARGIN) * SAMPLES, 0), count - 1.001);
+    const i = Math.floor(at);
+    const pick = (list: number[]) => list[i] + (list[i + 1] - list[i]) * (at - i);
+    return { x: pick(shot.x), z: pick(shot.z), span: pick(shot.span) };
   }
 
   /** How far the camera moves off its usual angle at this moment. It comes round and drops lower. */
@@ -128,6 +153,20 @@ export function createFraming(goal: CompiledGoal) {
     return { turn: around * w, tilt: -0.22 * w };
   };
   return { framing, swing, after };
+}
+
+/** A bell-shaped average wide enough that no single touch moves the camera. */
+function steady(list: number[]) {
+  const reach = Math.round(STEADY * 3 * SAMPLES);
+  const weights = Array.from({ length: 2 * reach + 1 }, (_, i) => Math.exp(-0.5 * ((i - reach) / (STEADY * SAMPLES)) ** 2));
+  const total = weights.reduce((a, b) => a + b, 0);
+  return list.map((_, i) => weights.reduce((sum, w, k) => sum + w * list[Math.min(Math.max(i + k - reach, 0), list.length - 1)], 0) / total);
+}
+
+/** Holds the widest picture needed nearby, so the zoom doesn't pump in and out. */
+function widest(list: number[]) {
+  const reach = Math.round(0.7 * SAMPLES);
+  return list.map((_, i) => Math.max(...list.slice(Math.max(i - reach, 0), i + reach + 1)));
 }
 
 const mix = (a: P, b: P, w: number): P => [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w];

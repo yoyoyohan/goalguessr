@@ -14,7 +14,7 @@ export function buildBall(goal: Goal) {
   const segments = goal.ball;
   const goalTime = segments[segments.length - 1].to;
   const pieces = segments.map((s, i) =>
-    s.type === "dribble" ? dribble(segments, i) : flight(s, startHeight(segments, i)),
+    s.track ? tracked(s.track) : s.type === "dribble" ? dribble(segments, i) : flight(s, startHeight(segments, i)),
   );
   const last = pieces[pieces.length - 1];
   const intoNet = netEntry(goal, last, goalTime);
@@ -86,6 +86,36 @@ function dribble(segments: BallSegment[], i: number) {
     const drag = Math.max(0.35, Math.min(0.35 + dist * 0.07, 0.8, grass));
     const k = (1 + drag) * u - drag * u * u;
     return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: dropAndBounce(dropFrom, t - s.from) };
+  };
+}
+
+/**
+ * Follows a path read from footage, smoothly through every point. A bounce keeps
+ * its hard corner, and so does the moment a foot meets the ball at either end.
+ */
+function tracked(points: NonNullable<BallSegment["track"]>) {
+  const last = points.length - 1;
+  const slope = (i: number, j: number, k: number) => (points[j][k] - points[i][k]) / (points[j][0] - points[i][0]);
+  const bounce = (i: number) => i > 0 && i < last && points[i][3] < 0.12 && points[i - 1][3] > points[i][3] + 0.05 && points[i + 1][3] > points[i][3] + 0.05;
+  const tangent = (i: number, k: number, side: 1 | -1) => {
+    if (i === 0) return slope(0, 1, k);
+    if (i === last) return slope(last - 1, last, k);
+    if (bounce(i)) return side > 0 ? slope(i, i + 1, k) : slope(i - 1, i, k);
+    const before = points[i][0] - points[i - 1][0];
+    const after = points[i + 1][0] - points[i][0];
+    return (slope(i - 1, i, k) * after + slope(i, i + 1, k) * before) / (before + after);
+  };
+  return (t: number) => {
+    let i = 0;
+    while (i < last - 1 && t >= points[i + 1][0]) i++;
+    const dt = points[i + 1][0] - points[i][0];
+    const u = Math.min(Math.max((t - points[i][0]) / dt, 0), 1);
+    const at = (k: number) => {
+      const [a, b] = [points[i][k], points[i + 1][k]];
+      const [m, n] = [tangent(i, k, 1) * dt, tangent(i + 1, k, -1) * dt];
+      return a + m * u + (3 * (b - a) - 2 * m - n) * u * u + (2 * (a - b) + m + n) * u * u * u;
+    };
+    return { x: at(1), y: at(2), z: Math.max(0, at(3)) };
   };
 }
 

@@ -5,7 +5,7 @@ import { loadGoals } from "@/lib/goals/load";
 const ORDER = [
   "pavard-2018",
   "kroos-2018",
-  "bergkamp-1998",
+  "bergkamp-2002",
   "roberto-carlos-1997",
   "neymar-2011",
   "rakitic-2018",

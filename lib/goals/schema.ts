@@ -39,7 +39,15 @@ const player = z.strictObject({
   events: z.array(playerEvent).optional(),
 });
 
-const segmentBase = { from: time, to: time };
+/** Where the ball was, read from footage: seconds, x, y and height in metres. */
+const trackPoint = z.tuple([time, z.number(), z.number(), z.number().min(0)]);
+
+const segmentBase = {
+  from: time,
+  to: time,
+  /** The exact ball path. When it is there the ball follows it, and the built-in ball physics is not used. */
+  track: z.array(trackPoint).min(2).optional(),
+};
 const flight = {
   ...segmentBase,
   /** Start point, optional points in between, end point. */

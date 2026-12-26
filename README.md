@@ -46,6 +46,7 @@ These are optional additions to the format in the brief.
 - `ball[].player` and `ball[].receiver` say who hits the ball and who gets it.
 - `ball[].startHeight` and `endHeight` are in metres. `curve` is the widest sideways bend in metres, and positive bends to the right.
 - `ball[].hits` is `left-post`, `right-post` or `bar`.
+- `ball[].track` is the exact ball path read from footage: a list of `[seconds, x, y, height]`. When it is there, the ball follows it and the built-in ball physics is not used.
 - `review` lists what is confirmed and what still needs checking against footage.
 
 - `celebration` holds a one-line `summary` and `look`, the moment the camera shows the scorer from the front. With it, players keep following their paths after the ball goes in. Without it, everyone eases to a stop.
