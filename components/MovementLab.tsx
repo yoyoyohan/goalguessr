@@ -7,7 +7,7 @@ import type { Goal } from "@/lib/goals/schema";
 import { GoalStage } from "./GoalStage";
 
 /** Phase 1 test page. It shows answers, so it is never part of the live game. */
-export function MovementLab({ goals }: { goals: Goal[] }) {
+export function MovementLab({ goals, tabs }: { goals: Goal[]; tabs?: string[] }) {
   const [index, setIndex] = useState(0);
   const [names, setNames] = useState(false);
   const goal = goals[index];
@@ -22,8 +22,8 @@ export function MovementLab({ goals }: { goals: Goal[] }) {
 
       <nav aria-label="Goals">
         {goals.map((g, i) => (
-          <button key={g.id} aria-pressed={i === index} onClick={() => setIndex(i)}>
-            {g.scorer.split(" ").slice(-1)[0]} {g.year}
+          <button key={i} aria-pressed={i === index} onClick={() => setIndex(i)}>
+            {tabs?.[i] ?? `${g.scorer.split(" ").slice(-1)[0]} ${g.year}`}
           </button>
         ))}
       </nav>

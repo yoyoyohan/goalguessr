@@ -27,7 +27,7 @@ button[aria-pressed="true"], button.main { background: var(--ink); color: var(--
 button:focus-visible, input:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 button:active { transform: translateY(1px); }
 
-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0; }
+nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 8px 0; }
 nav button { padding: 4px; font-size: 15px; }
 
 .stage canvas { display: block; width: 100%; height: min(62svh, 150vw); border: 2px solid var(--ink); border-radius: 12px 9px 14px 8px; background: var(--paper); }

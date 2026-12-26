@@ -30,6 +30,7 @@ Press Ctrl+C in the terminal to stop it.
 | --- | --- |
 | `config/game.ts` | The game's name |
 | `goals/` | One JSON file per goal |
+| `goals/archive/` | Older drafts, kept for comparison. The game never reads them |
 | `lib/engine/` | The one engine that plays every goal, and the movement checks |
 | `lib/goals/schema.ts` | The goal file format |
 | `app/lab/` | The movement test page. It shows answers, so it is switched off on the live site |

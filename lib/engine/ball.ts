@@ -7,6 +7,8 @@ export type Touch = { t: number; x: number; y: number };
 type Flight = Exclude<BallSegment, { type: "dribble" }>;
 
 const GRAVITY = 9.81;
+/** How quickly grass slows a rolling ball, in m/s per second. */
+const ROLL_SLOWDOWN = 3.5;
 
 export function buildBall(goal: Goal) {
   const segments = goal.ball;
@@ -78,8 +80,10 @@ function dribble(segments: BallSegment[], i: number) {
     const dt = b.t - a.t;
     const u = dt > 0 ? Math.min((t - a.t) / dt, 1) : 0;
     const dist = Math.hypot(b.x - a.x, b.y - a.y);
-    // Longer pushes leave the foot harder and slow down more.
-    const drag = Math.min(0.35 + dist * 0.07, 0.8);
+    // Longer pushes leave the foot harder and slow down more, but never faster than grass
+    // really slows a ball. Measured against footage of the Maradona run.
+    const grass = (ROLL_SLOWDOWN * dt * dt) / (2 * dist || 1);
+    const drag = Math.max(0.35, Math.min(0.35 + dist * 0.07, 0.8, grass));
     const k = (1 + drag) * u - drag * u * u;
     return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: dropAndBounce(dropFrom, t - s.from) };
   };

@@ -12,7 +12,7 @@ describe("Maradona 1986", () => {
   const c = get("maradona-1986");
 
   it("pushes the ball ahead and catches it up between touches", () => {
-    const run = c.touches.filter((k) => k.t >= 2.7);
+    const run = c.touches.filter((k) => k.t >= 2.4);
     run.slice(1).forEach((k, i) => {
       const from = run[i].t;
       const dt = k.t - from;
@@ -22,14 +22,23 @@ describe("Maradona 1986", () => {
     });
   });
 
-  // He cuts at 5.25 s past Butcher and at 7.2 s past Fenwick.
-  it.each([["butcher", 5.25, 1], ["fenwick", 7.2, -1]] as const)("%s is still going the wrong way 0.2 s after the cut, then chases", (id, cut, wrongWay) => {
-    expect(speedX(c, id, cut + 0.2) * wrongWay).toBeGreaterThan(0.3);
-    expect(speedX(c, id, cut + 0.9) * wrongWay).toBeLessThan(0);
+  it("cuts inside Butcher, who keeps going outside and only then chases", () => {
+    const cut = 7.03;
+    expect(speedX(c, "scorer", cut + 0.4)).toBeLessThan(-2);
+    expect(speedX(c, "butcher", cut + 0.2)).toBeGreaterThan(0.5);
+    expect(speedX(c, "butcher", cut + 1.3)).toBeLessThan(-1);
   });
 
-  it.each([["beardsley", 4], ["reid", 5], ["butcher", 7.65], ["fenwick", 8.7]] as const)("leaves %s behind", (id, t) => {
-    expect(at(c, id, t).y).toBeGreaterThan(at(c, "scorer", t).y);
+  it("goes outside Fenwick", () => {
+    expect(at(c, "scorer", 9.1).x).toBeGreaterThan(at(c, "fenwick", 9.1).x + 0.5);
+  });
+
+  it.each([["beardsley", 4.5], ["reid", 8.5], ["fenwick", 10]] as const)("leaves %s behind", (id, t) => {
+    expect(at(c, id, t).y).toBeGreaterThan(at(c, "scorer", t).y + 1);
+  });
+
+  it("rounds the keeper on the right", () => {
+    expect(at(c, "scorer", 10.9).x).toBeGreaterThan(at(c, "keeper", 10.9).x + 1);
   });
 });
 
