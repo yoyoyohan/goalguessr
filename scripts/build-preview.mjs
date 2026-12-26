@@ -1,4 +1,4 @@
-// Packs the movement test and the retro design preview into one HTML file each, to open on any phone.
+// Packs the movement test, the retro design preview and the goal editor into one HTML file each.
 import { build } from "esbuild";
 import { mkdirSync, writeFileSync } from "node:fs";
 
@@ -14,6 +14,12 @@ const PAGES = [
     out: "preview/retro.html",
     title: "Retro matchday preview",
     about: "A playable preview of a daily guess-the-goal soccer game with a seventies matchday look: pitch green, curving stripes, a leather ball, flip scoreboard, clue cards that turn over and a ticket stub for the result. Watch an animated 3D goal, type who scored it, and collect points.",
+  },
+  {
+    entry: "scripts/editor-entry.tsx",
+    out: "preview/editor.html",
+    title: "Goal editor",
+    about: "A laptop tool for correcting animated sketches of soccer goals. Drag players and the ball on a pitch seen from above, move points on a timeline, load a video file to compare, see the goal in 3D and read live movement checks. Similar to a keyframe animation editor.",
   },
 ];
 

@@ -6,6 +6,7 @@ import { GoalStage } from "@/components/GoalStage";
 import { isCorrect, suggest } from "@/lib/game/match";
 import { PLAYERS } from "@/lib/game/players";
 import { initials, MAX_GUESSES, points, type Round, shareText, total } from "@/lib/game/score";
+import { clipUrl, watchUrl } from "@/lib/goals/reference";
 import type { Goal } from "@/lib/goals/schema";
 import { CardArt, Hero } from "./art";
 import { Clues, Countdown, Dots, Flip, GoalMoment, outcome } from "./parts";
@@ -21,7 +22,8 @@ const LABELS: Record<Page, string> = { today: "Today", stats: "My stats", how: "
 /** The preview has one game. The daily schedule will set this later. */
 const MATCHDAY = 1;
 
-export function RetroGame({ goals }: { goals: Goal[] }) {
+/** `clips` plays the official video inside the page. Some places the preview is shown do not allow that, so there it is a link. */
+export function RetroGame({ goals, clips = true }: { goals: Goal[]; clips?: boolean }) {
   const [page, setPage] = useState<Page>("today");
   const [playing, setPlaying] = useState(false);
   const [rounds, setRounds] = useState<Round[]>([]);
@@ -41,7 +43,7 @@ export function RetroGame({ goals }: { goals: Goal[] }) {
     window.scrollTo(0, 0);
   };
 
-  if (playing) return <Match goals={goals} rounds={rounds} setRounds={setRounds} onFinish={next} onLeave={() => go("today")} />;
+  if (playing) return <Match clips={clips} goals={goals} rounds={rounds} setRounds={setRounds} onFinish={next} onLeave={() => go("today")} />;
 
   return (
     <div className="retro">
@@ -109,13 +111,14 @@ function Home({ goals, rounds, onPlay }: { goals: number; rounds: Round[]; onPla
   );
 }
 
-type MatchProps = { goals: Goal[]; rounds: Round[]; setRounds: (r: Round[]) => void; onFinish: (r: Round[]) => void; onLeave: () => void };
+type MatchProps = { clips: boolean; goals: Goal[]; rounds: Round[]; setRounds: (r: Round[]) => void; onFinish: (r: Round[]) => void; onLeave: () => void };
 
-function Match({ goals, rounds, setRounds, onFinish, onLeave }: MatchProps) {
+function Match({ clips, goals, rounds, setRounds, onFinish, onLeave }: MatchProps) {
   const [index, setIndex] = useState(Math.min(rounds.length, goals.length - 1));
   const [misses, setMisses] = useState(0);
   const [phase, setPhase] = useState<"guess" | "goal" | "result">("guess");
   const [note, setNote] = useState("");
+  const [real, setReal] = useState(false);
   const goal = goals[index];
   const goalTime = goal.ball[goal.ball.length - 1].to;
   const guessing = phase === "guess";
@@ -156,6 +159,7 @@ function Match({ goals, rounds, setRounds, onFinish, onLeave }: MatchProps) {
     setMisses(0);
     setNote("");
     setPhase("guess");
+    setReal(false);
     window.scrollTo(0, 0);
   };
 
@@ -172,7 +176,11 @@ function Match({ goals, rounds, setRounds, onFinish, onLeave }: MatchProps) {
         </span>
       </header>
       <main className="field">
-        <GoalStage goal={goal} simple names={phase === "result"} from={guessing ? 0 : Math.max(goal.strikeTime - 2.5, 0)} until={guessing ? goalTime + 0.9 : undefined} />
+        {real ? (
+          <RealClip goal={goal} />
+        ) : (
+          <GoalStage goal={goal} simple names={phase === "result"} from={guessing ? 0 : Math.max(goal.strikeTime - 2.5, 0)} until={guessing ? goalTime + 0.9 : undefined} />
+        )}
         <div className="desk">
           {guessing ? (
             <>
@@ -181,7 +189,7 @@ function Match({ goals, rounds, setRounds, onFinish, onLeave }: MatchProps) {
               <GuessBox key={`${goal.id}-box`} misses={misses} note={note} onGuess={guess} />
             </>
           ) : (
-            phase === "result" && round && <ScorerCard goal={goal} round={round} last={index + 1 === goals.length} onNext={advance} />
+            phase === "result" && round && <ScorerCard goal={goal} round={round} last={index + 1 === goals.length} onNext={advance} clip={!clipUrl(goal) ? "none" : clips ? "here" : "link"} real={real} onReal={setReal} />
           )}
         </div>
       </main>
@@ -264,7 +272,21 @@ function GuessBox({ misses, note, onGuess }: { misses: number; note: string; onG
   );
 }
 
-function ScorerCard({ goal, round, last, onNext }: { goal: Goal; round: Round; last: boolean; onNext: () => void }) {
+/** YouTube's own player, untouched. Nothing is loaded from YouTube until the player asks for it. */
+function RealClip({ goal }: { goal: Goal }) {
+  return (
+    <div className="stage real">
+      <iframe src={clipUrl(goal)} title={`Official video: ${goal.finalScore}, ${goal.year}`} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+      <a href={watchUrl(goal)} target="_blank" rel="noreferrer">
+        Not playing? Open it on YouTube
+      </a>
+    </div>
+  );
+}
+
+type CardProps = { goal: Goal; round: Round; last: boolean; onNext: () => void; clip: "none" | "here" | "link"; real: boolean; onReal: (on: boolean) => void };
+
+function ScorerCard({ goal, round, last, onNext, clip, real, onReal }: CardProps) {
   const won = points(round);
   const button = useRef<HTMLButtonElement>(null);
   useEffect(() => button.current?.focus({ preventScroll: true }), []);
@@ -290,8 +312,13 @@ function ScorerCard({ goal, round, last, onNext }: { goal: Goal; round: Round; l
         <button className="kick" ref={button} onClick={onNext}>
           {last ? "See your ticket" : "Next goal"}
         </button>
-        {goal.referenceUrl && (
-          <a className="ghost" href={goal.referenceUrl} target="_blank" rel="noreferrer">
+        {clip === "here" && (
+          <button className="ghost" onClick={() => { onReal(!real); window.scrollTo(0, 0); }}>
+            {real ? "Back to the sketch" : "Watch the real goal"}
+          </button>
+        )}
+        {clip === "link" && (
+          <a className="ghost" href={watchUrl(goal)} target="_blank" rel="noreferrer">
             Watch the real goal
           </a>
         )}

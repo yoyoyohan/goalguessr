@@ -141,6 +141,11 @@ html:has(.retro), body:has(.retro) { margin: 0; background: #155c40; }
 .big .tape i { width: 13px; height: 38px; }
 @keyframes fall { to { transform: translateY(calc(100vh + 120px)) rotate(540deg); } }
 
+/* The official clip keeps its own shape, with nothing over it. */
+.match.over .stage.real { height: auto; display: grid; align-content: center; gap: 8px; }
+.real iframe { width: 100%; aspect-ratio: 16 / 9; min-height: 200px; border: 0; border-radius: 10px; background: #000; display: block; }
+.real a { color: var(--cream); font-size: 18px; justify-self: start; padding: 8px 2px; }
+
 /* The scorer's card */
 .match.over .stage { flex: none; height: min(52vh, 480px); }
 .reveal { display: grid; gap: 16px; padding-top: 4px; }
@@ -156,7 +161,7 @@ html:has(.retro), body:has(.retro) { margin: 0; background: #155c40; }
 .lost .card h2 { color: var(--ink); }
 .actions { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding-bottom: 6px; }
 .actions .kick { flex: 1 1 190px; }
-.actions .ghost { min-height: 52px; flex: 1 1 150px; }
+.actions .ghost { min-height: 52px; flex: 1 1 150px; font-size: 18px; padding-inline: 10px; }
 
 /* Results: a ticket stub */
 .page { width: 100%; max-width: 1040px; margin: 0 auto; padding: 14px 18px; display: grid; gap: 22px; align-content: start; }
@@ -247,8 +252,8 @@ html:has(.retro), body:has(.retro) { margin: 0; background: #155c40; }
   .back { font-size: 20px; }
   .front strong { font-size: 24px; }
   .entry input, .entry .shoot { height: 58px; }
-  .card { grid-template-columns: 170px minmax(0, 1fr); padding: 14px; gap: 20px; }
-  .card h2 { font-size: 40px; }
+  .card { grid-template-columns: 140px minmax(0, 1fr); padding: 14px; gap: 20px; }
+  .card h2 { font-size: 33px; }
 }
 @media (min-width: 860px) and (max-width: 1040px) { .field, .match.over .field { grid-template-columns: minmax(0, 1fr) minmax(340px, 1fr); gap: 20px; } }
 @media (prefers-reduced-motion: reduce) {

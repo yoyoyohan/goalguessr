@@ -14,4 +14,4 @@ import suarez from "../goals/suarez-2013.json";
 import { goalSchema } from "../lib/goals/schema";
 
 const goals = [ronaldo, pavard, messi, neymar, suarez].map((g) => goalSchema.parse(g));
-createRoot(document.getElementById("root")!).render(<RetroGame goals={goals} />);
+createRoot(document.getElementById("root")!).render(<RetroGame goals={goals} clips={false} />);

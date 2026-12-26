@@ -95,6 +95,10 @@ export const goalSchema = z.strictObject({
   finalScore: z.string(),
   tags: z.array(z.string()),
   referenceUrl: z.string(),
+  /** The moment in the reference video, in seconds, that matches the start of the clip. */
+  referenceStart: time.optional(),
+  /** False when the video's owner does not let other sites play it. */
+  referenceEmbed: z.boolean().optional(),
   duration: z.number().positive(),
   strikeTime: time,
   strikePose: z
@@ -121,6 +125,7 @@ export const goalSchema = z.strictObject({
 });
 
 export type Goal = z.infer<typeof goalSchema>;
+export type Track = NonNullable<Goal["ball"][number]["track"]>;
 export type GoalPlayer = Goal["players"][number];
 export type PlayerEvent = NonNullable<GoalPlayer["events"]>[number];
 export type BallSegment = Goal["ball"][number];
