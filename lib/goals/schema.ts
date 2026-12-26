@@ -13,7 +13,11 @@ const pathPoint = z.strictObject({
 
 const playerEvent = z.strictObject({
   t: time,
-  type: z.enum(["lunge", "slide", "fall", "jump", "turn", "feint", "dive"]),
+  type: z.enum([
+    "lunge", "slide", "fall", "jump", "turn", "feint", "dive", "bicycle",
+    // Celebrations. With `towards`, a player who is standing still faces that spot.
+    "arms-wide", "arms-up", "fist", "hug", "shirt", "knee-slide", "lie-back",
+  ]),
   towards: xy.optional(),
   /** Seconds. Each motion has a sensible default. */
   duration: z.number().positive().optional(),
@@ -87,6 +91,14 @@ export const goalSchema = z.strictObject({
   strikeTime: time,
   strikePose: z
     .enum(["volley", "diving-header", "standing-header", "bicycle", "chip", "toe-poke", "backheel"])
+    .optional(),
+  /** What happens after the ball goes in. Without this everyone eases to a stop. */
+  celebration: z
+    .strictObject({
+      summary: z.string(),
+      /** The moment the camera swings round to show from the front. */
+      look: time.optional(),
+    })
     .optional(),
   /** x defaults to the middle of the pitch. zoom 1 shows the full width. */
   camera: z

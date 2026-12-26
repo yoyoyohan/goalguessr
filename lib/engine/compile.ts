@@ -1,6 +1,6 @@
 import type { Goal, GoalPlayer } from "../goals/schema";
 import { buildBall } from "./ball";
-import { DEFAULT_DURATION, motionAt, type Motion } from "./motion";
+import { DEFAULT_DURATION, isGesture, motionAt, type Motion } from "./motion";
 import { buildPath, buildValue } from "./track";
 
 /** Samples per second. Everything is worked out once, then looked up while drawing. */
@@ -21,7 +21,7 @@ export type CompiledGoal = ReturnType<typeof compileGoal>;
 export function compileGoal(goal: Goal) {
   const ball = buildBall(goal);
   const count = Math.ceil(goal.duration * RATE) + 1;
-  const players = goal.players.map((p, i) => compilePlayer(p, i, count, ball));
+  const players = goal.players.map((p, i) => compilePlayer(p, i, count, ball, goal.celebration !== undefined));
   const cam = goal.camera;
   const camX = buildValue(cam.map((k) => ({ t: k.t, v: k.x ?? 34 })));
   const camY = buildValue(cam.map((k) => ({ t: k.t, v: k.y })));
@@ -41,6 +41,7 @@ function compilePlayer(
   index: number,
   count: number,
   ball: ReturnType<typeof buildBall>,
+  celebrates: boolean,
 ): CompiledPlayer {
   const position = buildPath(data.path);
   const facing = new Float32Array(count);
@@ -63,7 +64,11 @@ function compilePlayer(
     const toBall = Math.atan2(b.y - p.y, b.x - p.x);
     // People run where they are going, and watch the ball when they are not running.
     const watchBelow = data.role === "keeper" ? 5.5 : data.side === "defend" ? 3 : 1.4;
-    const target = v > watchBelow ? Math.atan2(vy, vx) : toBall;
+    // Once the ball is in, nobody cares about it. They face each other, or the crowd.
+    const facingTo = events.find((e) => e.towards && isGesture(e.type) && t >= e.t && t <= e.t + (e.duration ?? DEFAULT_DURATION[e.type]))?.towards;
+    const after = celebrates && t > ball.goalTime + 0.3;
+    const standing = facingTo ? Math.atan2(facingTo[1] - p.y, facingTo[0] - p.x) : after ? angle : toBall;
+    const target = v > (after ? 1.4 : watchBelow) ? Math.atan2(vy, vx) : standing;
 
     const turn = events.find((e) => e.type === "turn" && t >= e.t && t <= e.t + (e.duration ?? DEFAULT_DURATION.turn));
     if (i === 0) angle = target;
@@ -95,8 +100,8 @@ function compilePlayer(
     data,
     position,
     frame(t) {
-      // Everyone eases to a stop once the ball is in, and the picture holds.
-      const over = t - ball.goalTime;
+      // Without a celebration everyone eases to a stop once the ball is in, and the picture holds.
+      const over = celebrates ? 0 : t - ball.goalTime;
       const pt = over > 0 ? ball.goalTime + 0.35 * (1 - Math.exp(-over / 0.35)) : t;
       const p = position(pt);
       const v = look(speed, pt);

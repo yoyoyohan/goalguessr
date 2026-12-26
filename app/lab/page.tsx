@@ -2,7 +2,19 @@ import { notFound } from "next/navigation";
 import { MovementLab } from "@/components/MovementLab";
 import { loadGoals } from "@/lib/goals/load";
 
-const ORDER = ["maradona-1986", "roberto-carlos-1997", "bergkamp-1998"];
+const ORDER = [
+  "pavard-2018",
+  "kroos-2018",
+  "bergkamp-1998",
+  "roberto-carlos-1997",
+  "neymar-2011",
+  "rakitic-2018",
+  "suarez-2013",
+  "calhanoglu-2014",
+  "messi-2017",
+  "ronaldo-2018",
+  "maradona-1986",
+];
 
 export default function LabPage() {
   // This page shows answers and drafts. It only exists on your own computer.

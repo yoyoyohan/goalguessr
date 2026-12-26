@@ -8,6 +8,8 @@ type P = [number, number];
 
 /** The picture never gets tighter than this, in metres across. */
 const TIGHTEST = 12;
+/** Closer in for the celebration. */
+const TIGHTEST_AFTER = 5.6;
 const POSTS: P[] = [
   [PITCH.leftPost - 0.4, 0],
   [PITCH.rightPost + 0.4, 0],
@@ -20,6 +22,8 @@ const POSTS: P[] = [
  */
 export function followAngle(goal: CompiledGoal): Angle {
   const b = goal.ball(goal.goal.strikeTime);
+  // An overhead kick only reads from the side.
+  if (goal.goal.strikePose === "bicycle") return { turn: 0.5, tilt: 0.36 };
   const turn = Math.atan2(b.x - PITCH.centreX, b.y + 3);
   return { turn: Math.abs(turn) < 0.3 ? -0.22 : Math.min(Math.max(turn, -0.8), 0.8), tilt: 0.56 };
 }
@@ -37,6 +41,34 @@ export function createFraming(goal: CompiledGoal) {
     return p && [p.x, p.y];
   };
   const setPiece = segments[0].type === "loose";
+  const last = segments.length - 1;
+  const before = segments[last - 1];
+  const scorerId = segments[last].player ?? (before?.type === "dribble" ? before.player : before?.receiver);
+  const celebration = goal.goal.celebration;
+  /** 0 while the goal is being scored, 1 once the picture is about the scorer. */
+  const after = (t: number) => (celebration ? smooth((t - goal.goalTime - 0.5) / 1.3) : 0);
+
+  // Swing round far enough to see the scorer's face, from slightly to one side.
+  const look = goal.players.find((p) => p.data.id === scorerId)?.frame(celebration?.look ?? goal.goal.duration - 1.5);
+  let around = 0;
+  if (celebration && look) {
+    const front = Math.atan2(Math.cos(look.facing), Math.sin(look.facing));
+    const gap = front - followAngle(goal).turn;
+    const turn = Math.atan2(Math.sin(gap), Math.cos(gap));
+    around = Math.sign(turn) * Math.max(Math.abs(turn) - 0.6, 0);
+  }
+
+  function celebrating(t: number): P[] {
+    const w = after(t);
+    if (!w) return wanted(t);
+    const now = Math.min(t, goal.goal.duration);
+    const hero = place(scorerId, now) ?? [PITCH.centreX, 0];
+    const company = goal.players
+      .map((p) => p.position(now))
+      .map((p): P => [p.x, p.y])
+      .filter((p) => Math.hypot(p[0] - hero[0], p[1] - hero[1]) < 2.6);
+    return [...wanted(t).map((p) => mix(p, hero, w)), ...company.map((p) => mix(hero, p, w))];
+  }
 
   function wanted(t: number): P[] {
     const now = Math.min(Math.max(t, 0), goal.goalTime);
@@ -64,14 +96,15 @@ export function createFraming(goal: CompiledGoal) {
     return points;
   }
 
-  return function framing(t: number, angle: Angle, aspect: number) {
+  function framing(t: number, angle: Angle, aspect: number) {
     const [c, s] = [Math.cos(angle.turn), Math.sin(angle.turn)];
     const flatten = Math.sin(angle.tilt);
     let [x, z, span, sum] = [0, 0, 0, 0];
     for (let i = -6; i <= 6; i++) {
       const w = Math.exp(-((i / 4) ** 2));
+      const at = t + 0.15 + i * 0.1;
       let [l, r, near, far] = [Infinity, -Infinity, -Infinity, Infinity];
-      for (const [px, pz] of wanted(t + 0.15 + i * 0.1)) {
+      for (const [px, pz] of celebrating(at)) {
         // Sideways and towards the camera, as the camera sees them.
         const across = px * c - pz * s;
         const toward = px * s + pz * c;
@@ -83,11 +116,18 @@ export function createFraming(goal: CompiledGoal) {
       z += (-across * s + toward * c) * w;
       // Things nearer the camera look bigger, so deep pictures need extra room.
       const deep = near - far;
-      span += Math.max(TIGHTEST, (r - l) * 1.14 + 4 + deep * 0.12, (deep * flatten + 4.5) * aspect * 1.3) * w;
+      span += Math.max(TIGHTEST + (TIGHTEST_AFTER - TIGHTEST) * after(at), (r - l) * 1.14 + 4 + deep * 0.12, (deep * flatten + 4.5) * aspect * 1.3) * w;
       sum += w;
     }
     return { x: x / sum, z: z / sum, span: span / sum };
+  }
+
+  /** How far the camera moves off its usual angle at this moment. It comes round and drops lower. */
+  const swing = (t: number): Angle => {
+    const w = celebration ? smooth((t - goal.goalTime - 0.6) / 2.2) : 0;
+    return { turn: around * w, tilt: -0.22 * w };
   };
+  return { framing, swing, after };
 }
 
 const mix = (a: P, b: P, w: number): P => [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w];

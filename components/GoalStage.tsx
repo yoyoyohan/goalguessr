@@ -38,7 +38,7 @@ export function GoalStage({ goal, names = false }: { goal: Goal; names?: boolean
     // Above 2x the extra pixels cost speed and cannot be seen.
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const t = Math.min(time.current, goal.duration);
-    const options = { names, reducedMotion: reduced };
+    const options = { names, reducedMotion: reduced, follow: view === "follow" };
     if (flat) {
       const ctx = c.getContext("2d");
       if (!ctx) return;
@@ -50,7 +50,7 @@ export function GoalStage({ goal, names = false }: { goal: Goal; names?: boolean
     } else scene.current?.draw(c.clientWidth, c.clientHeight, dpr, t, angle.current, options);
     if (slider.current) slider.current.value = String(t);
     if (clock.current) clock.current.textContent = `${t.toFixed(2)}s`;
-  }, [draw, flat, goal.duration, names, reduced]);
+  }, [draw, flat, goal.duration, names, reduced, view]);
 
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { compileGoal } from "../lib/engine/compile";
 import { loadGoals } from "../lib/goals/load";
+import { createFigure } from "../lib/three/figure";
 
 const get = (id: string) => compileGoal(loadGoals().find((g) => g.id === id)!);
 type Compiled = ReturnType<typeof compileGoal>;
@@ -47,8 +48,8 @@ describe("Roberto Carlos 1997", () => {
 
   it("goes round the outside of the wall and bends back in", () => {
     let t = c.goal.strikeTime;
-    while (c.ball(t).y > 25.9) t += 0.005;
-    expect(c.ball(t).x).toBeGreaterThan(at(c, "wall4", t).x + 0.5);
+    while (c.ball(t).y > 23.6) t += 0.005;
+    expect(c.ball(t).x).toBeGreaterThan(at(c, "w4", t).x + 0.5);
     expect(c.ball(t).x).toBeGreaterThan(c.ball(c.goal.strikeTime).x + 1);
     expect(c.ball(c.goalTime).x).toBeLessThan(37.66);
   });
@@ -59,8 +60,31 @@ describe("Bergkamp 1998", () => {
   const speed = (t: number) => gap(c.ball(t + 0.02), c.ball(t)) / 0.02;
 
   it("kills the long pass with the first touch", () => {
-    expect(speed(4.1)).toBeGreaterThan(15);
-    expect(speed(4.3)).toBeLessThan(4);
+    expect(speed(3.5)).toBeGreaterThan(14);
+    expect(speed(4.0)).toBeLessThan(6);
   });
-  it("then cuts inside", () => expect(c.ball(5.5).x).toBeLessThan(c.ball(4.85).x - 2));
+  it("then cuts inside", () => expect(c.ball(5.3).x).toBeLessThan(c.ball(4.2).x - 1));
+});
+
+describe("celebrations", () => {
+  const goals = loadGoals().filter((g) => g.celebration);
+
+  it.each(goals.map((g) => [g.id, g] as const))("%s carries on after the ball goes in", (_, g) => {
+    const c = compileGoal(g);
+    const scorer = c.players.find((p) => p.data.id === "scorer")!;
+    const gestures = (scorer.data.events ?? []).filter((e) => e.t > c.goalTime);
+    expect(gestures.length).toBeGreaterThan(0);
+    expect(g.duration - c.goalTime).toBeGreaterThan(5);
+    expect(g.celebration!.look!).toBeGreaterThan(c.goalTime);
+    expect(gap(scorer.frame(g.duration), scorer.frame(c.goalTime))).toBeGreaterThan(1);
+  });
+
+  it("puts the overhead kick on the ball", () => {
+    const c = get("ronaldo-2018");
+    const pose = createFigure(c, c.players.find((p) => p.data.id === "scorer")!);
+    const t = c.goal.strikeTime;
+    const b = c.ball(t);
+    const near = Math.min(...pose(t).toe.map((p) => Math.hypot(p[0] - b.x, p[1] - b.z, p[2] - b.y)));
+    expect(near).toBeLessThan(0.35);
+  });
 });

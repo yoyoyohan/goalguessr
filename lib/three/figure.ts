@@ -1,5 +1,6 @@
 import type { CompiledGoal, CompiledPlayer } from "../engine/compile";
 import { RATE } from "../engine/compile";
+import { BICYCLE_CONTACT, type Gesture, type Motion } from "../engine/motion";
 import { planFeet, type Contact } from "./footwork";
 
 /** x across the pitch, y up, z along the pitch. Metres. */
@@ -19,6 +20,8 @@ export type Joints = {
   toe: [V3, V3];
   /** Unit vector from the left shoulder to the right. */
   side: V3;
+  /** 1 while the player holds their shirt up in front of them. */
+  shirt: number;
 };
 
 /** Figures are a little larger than life so they read on a phone. */
@@ -182,7 +185,7 @@ export function createFigure(goal: CompiledGoal, player: CompiledPlayer) {
       joints.knee[s] = knee(joints.hip[s], ankle, [fc + hips[0] * 0.12 * sign, 0.25, fs + hips[2] * 0.12 * sign]);
     }
 
-    const lying = m.stretch > 0.01 ? groundPose(m.diving ? "dive" : m.sliding ? "slide" : "fall", m.angle) : undefined;
+    const lying = m.stretch > 0.01 ? groundPose(m) : undefined;
     const place = (a: V3, b?: V3): V3 => {
       const p = b ? mix(a, b, m.stretch) : a;
       return [x[i] + p[0] * k, (p[1] + m.lift * (m.diving ? 0.9 : JUMP)) * k, z[i] + p[2] * k];
@@ -191,6 +194,7 @@ export function createFigure(goal: CompiledGoal, player: CompiledPlayer) {
     for (const name of ["pelvis", "chest", "neck", "head"] as const) out[name] = place(joints[name], lying?.[name]);
     for (const name of ["shoulder", "elbow", "hand", "hip", "knee", "ankle", "toe"] as const)
       for (const s of SIDES) out[name][s] = place(joints[name][s], lying?.[name][s]);
+    gesture(out, m.arms, [fc, 0, fs], time(i));
     return out;
   });
 
@@ -205,6 +209,7 @@ function between(a: Joints, b: Joints, w: number): Joints {
   const two = (p: [V3, V3], q: [V3, V3]): [V3, V3] => [mix(p[0], q[0], w), mix(p[1], q[1], w)];
   return {
     side: unit(mix(a.side, b.side, w)),
+    shirt: a.shirt + (b.shirt - a.shirt) * w,
     pelvis: mix(a.pelvis, b.pelvis, w), chest: mix(a.chest, b.chest, w), neck: mix(a.neck, b.neck, w), head: mix(a.head, b.head, w),
     shoulder: two(a.shoulder, b.shoulder), elbow: two(a.elbow, b.elbow), hand: two(a.hand, b.hand),
     hip: two(a.hip, b.hip), knee: two(a.knee, b.knee), ankle: two(a.ankle, b.ankle), toe: two(a.toe, b.toe),
@@ -228,14 +233,15 @@ function hash(id: string) {
 }
 
 /** Bodies on the ground, described as [forward, up, right] and turned to the way they go down. */
-function groundPose(kind: "slide" | "fall" | "dive", angle: number): Joints {
+function groundPose({ ground: kind, angle, clock }: Motion): Joints {
+  if (kind === "bicycle") return bicyclePose(angle, clock);
   const [c, s] = [Math.cos(angle), Math.sin(angle)];
   const at = (f: number, u: number, r: number): V3 => [c * f - s * r, u, s * f + c * r];
   const pair = (l: V3, r: V3): [V3, V3] => [at(...l), at(...r)];
   const side: V3 = [-s, 0, c];
   if (kind === "slide")
     return {
-      side,
+      side, shirt: 0,
       pelvis: at(0, 0.17, 0), chest: at(-0.36, 0.42, 0), neck: at(-0.45, 0.53, 0), head: at(-0.52, 0.72, 0),
       shoulder: pair([-0.4, 0.46, -0.2], [-0.4, 0.46, 0.2]),
       elbow: pair([-0.6, 0.25, -0.34], [-0.25, 0.5, 0.42]),
@@ -245,9 +251,33 @@ function groundPose(kind: "slide" | "fall" | "dive", angle: number): Joints {
       ankle: pair([0.2, 0.09, -0.34], [0.9, 0.12, 0.08]),
       toe: pair([0.36, 0.08, -0.38], [0.98, 0.27, 0.08]),
     };
+  if (kind === "knee-slide")
+    return {
+      side, shirt: 0,
+      pelvis: at(-0.12, 0.47, 0), chest: at(-0.24, 0.87, 0), neck: at(-0.28, 1.0, 0), head: at(-0.32, 1.2, 0),
+      shoulder: pair([-0.25, 0.93, -0.21], [-0.25, 0.93, 0.21]),
+      elbow: pair([-0.2, 0.72, -0.36], [-0.2, 0.72, 0.36]),
+      hand: pair([-0.02, 0.6, -0.42], [-0.02, 0.6, 0.42]),
+      hip: pair([-0.11, 0.44, -0.1], [-0.11, 0.44, 0.1]),
+      knee: pair([0.2, 0.08, -0.17], [0.2, 0.08, 0.17]),
+      ankle: pair([-0.24, 0.09, -0.15], [-0.24, 0.09, 0.15]),
+      toe: pair([-0.4, 0.04, -0.14], [-0.4, 0.04, 0.14]),
+    };
+  if (kind === "lie-back")
+    return {
+      side, shirt: 0,
+      pelvis: at(0, 0.15, 0), chest: at(-0.42, 0.17, 0), neck: at(-0.55, 0.17, 0), head: at(-0.75, 0.17, 0),
+      shoulder: pair([-0.47, 0.17, -0.21], [-0.47, 0.17, 0.21]),
+      elbow: pair([-0.56, 0.1, -0.46], [-0.56, 0.1, 0.46]),
+      hand: pair([-0.62, 0.07, -0.7], [-0.62, 0.07, 0.7]),
+      hip: pair([0.03, 0.14, -0.1], [0.03, 0.14, 0.1]),
+      knee: pair([0.44, 0.32, -0.16], [0.47, 0.16, 0.18]),
+      ankle: pair([0.76, 0.1, -0.2], [0.91, 0.1, 0.24]),
+      toe: pair([0.9, 0.18, -0.22], [0.98, 0.25, 0.27]),
+    };
   const dive = kind === "dive";
   return {
-    side,
+    side, shirt: 0,
     pelvis: at(0, 0.16, 0), chest: at(0.42, 0.2, 0), neck: at(0.55, 0.23, 0), head: at(0.75, 0.27, 0),
     shoulder: pair([0.48, 0.2, -0.2], [0.48, 0.2, 0.2]),
     elbow: dive ? pair([0.78, 0.2, -0.24], [0.78, 0.3, 0.2]) : pair([0.62, 0.1, -0.42], [0.62, 0.1, 0.42]),
@@ -259,12 +289,79 @@ function groundPose(kind: "slide" | "fall" | "dive", angle: number): Joints {
   };
 }
 
+/** Arm shapes as [forward, up, outwards] from the shoulder, in body lengths: elbow, then hand. */
+const ARMS: Record<Gesture, [V3, V3]> = {
+  "arms-wide": [[-0.02, 0.04, 0.27], [0.03, 0.14, 0.5]],
+  "arms-up": [[0.05, 0.22, 0.15], [0.07, 0.46, 0.2]],
+  fist: [[0.1, 0.18, 0.17], [0.14, 0.43, 0.12]],
+  hug: [[0.21, 0.0, 0.15], [0.41, 0.05, -0.03]],
+  shirt: [[0.23, 0.14, 0.06], [0.43, 0.3, 0.09]],
+};
+
+/** Moves the arms into a celebration, on top of whatever the body is doing. */
+function gesture(j: Joints, arms: Motion["arms"], forward: V3, t: number) {
+  for (const [name, w] of Object.entries(arms) as [Gesture, number][]) {
+    if (!w) continue;
+    if (name === "shirt") j.shirt = w;
+    for (const s of SIDES) {
+      if (name === "fist" && s === 0) continue;
+      const sign = s ? 1 : -1;
+      const place = ([f, up, wide]: V3, pump: number): V3 =>
+        [0, 1, 2].map((d) => j.shoulder[s][d] + (forward[d] * f + j.side[d] * wide * sign + (d === 1 ? up + pump : 0)) * FIGURE_SCALE) as V3;
+      const pump = name === "fist" ? 0.05 * Math.sin(t * 11) : name === "arms-up" ? 0.02 * Math.sin(t * 8 + s) : 0;
+      j.elbow[s] = mix(j.elbow[s], place(ARMS[name][0], pump * 0.5), w);
+      j.hand[s] = mix(j.hand[s], place(ARMS[name][1], pump), w);
+    }
+  }
+}
+
+/**
+ * An overhead kick from take-off to landing. `angle` is the way the player's
+ * chest points, which is away from where the ball goes.
+ */
+function bicyclePose(angle: number, clock: number): Joints {
+  const [c, s] = [Math.cos(angle), Math.sin(angle)];
+  // [forward, up, right] for: pelvis, chest, head, right knee, right ankle, left knee, left ankle, elbow, hand.
+  const keys: [number, V3[]][] = [
+    [0.18, [[0, 0.88, 0], [-0.16, 1.27, 0], [-0.24, 1.6, 0], [0.12, 0.5, 0.12], [-0.12, 0.14, 0.12], [0.4, 0.98, -0.12], [0.42, 0.56, -0.12], [-0.12, 1.18, 0.42], [0.06, 1.24, 0.6]]],
+    [BICYCLE_CONTACT, [[0, 1.02, 0], [-0.4, 0.92, 0], [-0.72, 1.0, 0], [0.02, 1.46, 0.1], [-0.14, 1.72, 0.08], [0.42, 0.98, -0.14], [0.62, 0.6, -0.16], [-0.42, 0.7, 0.42], [-0.36, 0.5, 0.58]]],
+    [0.62, [[0, 0.66, 0], [-0.4, 0.55, 0], [-0.72, 0.62, 0], [0.3, 0.98, 0.12], [0.42, 1.38, 0.1], [0.42, 0.78, -0.14], [0.76, 0.52, -0.16], [-0.42, 0.34, 0.42], [-0.4, 0.14, 0.58]]],
+    [0.85, [[0, 0.17, 0], [-0.42, 0.2, 0], [-0.75, 0.27, 0], [0.4, 0.4, 0.14], [0.74, 0.62, 0.16], [0.42, 0.34, -0.14], [0.8, 0.2, -0.18], [-0.5, 0.1, 0.44], [-0.36, 0.07, 0.64]]],
+    [1.25, [[0, 0.15, 0], [-0.42, 0.18, 0], [-0.74, 0.22, 0], [0.42, 0.3, 0.16], [0.72, 0.09, 0.2], [0.44, 0.16, -0.16], [0.88, 0.1, -0.2], [-0.5, 0.1, 0.44], [-0.36, 0.07, 0.64]]],
+  ];
+  let i = 0;
+  while (i < keys.length - 2 && clock > keys[i + 1][0]) i++;
+  const u = clamp((clock - keys[i][0]) / (keys[i + 1][0] - keys[i][0]), 0, 1);
+  const w = i === 0 ? u * u : i === 2 ? u : smooth(u);
+  const p = keys[i][1].map((a, n) => mix(a, keys[i + 1][1][n], w));
+  const at = ([f, up, r]: V3): V3 => [c * f - s * r, up, s * f + c * r];
+  const both = ([f, up, r]: V3): [V3, V3] => [at([f, up, -r]), at([f, up, r])];
+  const [pelvis, chest, head, rightKnee, rightAnkle, leftKnee, leftAnkle, elbow, hand] = p;
+  const toe = (k: V3, a: V3): V3 => {
+    const along = unit(sub(a, k));
+    return add(a, [along[0] * 0.15, along[1] * 0.15, along[2] * 0.15]);
+  };
+  const neck = mix(chest, head, 0.42);
+  return {
+    side: [-s, 0, c], shirt: 0,
+    pelvis: at(pelvis), chest: at(chest), neck: at(neck), head: at(head),
+    shoulder: both([mix(chest, neck, 0.4)[0], mix(chest, neck, 0.4)[1], 0.21]), elbow: both(elbow), hand: both(hand),
+    hip: both([pelvis[0], pelvis[1], 0.1]),
+    knee: [at(leftKnee), at(rightKnee)], ankle: [at(leftAnkle), at(rightAnkle)],
+    toe: [at(toe(leftKnee, leftAnkle)), at(toe(rightKnee, rightAnkle))],
+  };
+}
+
+/** Above this the ball is met with the head, or by an overhead kick. */
+const HIGHEST_KICK = 1.3;
+
 /** Every moment this player's foot meets the ball. */
 function findContacts(goal: CompiledGoal, id: string): Contact[] {
   const out: Contact[] = [];
   const push = (t: number, power: number) => {
     // Read the ball just after the touch, so the leg swings the way the ball leaves.
     const a = goal.ball(t);
+    if (a.z > HIGHEST_KICK) return;
     const b = goal.ball(t + 0.05);
     const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
     out.push({ t, at: [a.x, a.z, a.y], dir: [(b.x - a.x) / d, (b.y - a.y) / d], power });
@@ -305,7 +402,7 @@ function empty(side: V3): Joints {
   const o = (): V3 => [0, 0, 0];
   const two = (): [V3, V3] => [o(), o()];
   return {
-    side, pelvis: o(), chest: o(), neck: o(), head: o(),
+    side, shirt: 0, pelvis: o(), chest: o(), neck: o(), head: o(),
     shoulder: two(), elbow: two(), hand: two(), hip: two(), knee: two(), ankle: two(), toe: two(),
   };
 }

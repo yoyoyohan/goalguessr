@@ -14,7 +14,22 @@ export type Motion = {
   angle: number;
   sliding: boolean;
   diving: boolean;
+  /** How the body lies while `stretch` is above 0. */
+  ground: Ground;
+  /** Seconds since that motion began. */
+  clock: number;
+  /** How far the arms are into each gesture, 0 to 1. */
+  arms: Partial<Record<Gesture, number>>;
 };
+
+export type Ground = "slide" | "fall" | "dive" | "knee-slide" | "lie-back" | "bicycle";
+export type Gesture = "arms-wide" | "arms-up" | "fist" | "hug" | "shirt";
+
+const GESTURES: ReadonlySet<string> = new Set<Gesture>(["arms-wide", "arms-up", "fist", "hug", "shirt"]);
+export const isGesture = (type: string): type is Gesture => GESTURES.has(type);
+
+/** Seconds from the start of a bicycle kick to the moment it meets the ball. */
+export const BICYCLE_CONTACT = 0.45;
 
 export const DEFAULT_DURATION: Record<PlayerEvent["type"], number> = {
   lunge: 0.5,
@@ -24,14 +39,26 @@ export const DEFAULT_DURATION: Record<PlayerEvent["type"], number> = {
   turn: 0.35,
   feint: 0.36,
   dive: 1.4,
+  bicycle: 2.6,
+  "arms-wide": 2,
+  "arms-up": 2,
+  fist: 1.5,
+  hug: 2.5,
+  shirt: 3,
+  "knee-slide": 2.5,
+  "lie-back": 2.5,
 };
 
 export function motionAt(events: PlayerEvent[], t: number, x: number, y: number, facing: number): Motion {
-  const m: Motion = { stretch: 0, reach: 0, lift: 0, sway: 0, angle: facing, sliding: false, diving: false };
+  const m: Motion = { stretch: 0, reach: 0, lift: 0, sway: 0, angle: facing, sliding: false, diving: false, ground: "fall", clock: 0, arms: {} };
   for (const e of events) {
     const d = e.duration ?? DEFAULT_DURATION[e.type];
     const u = (t - e.t) / d;
     if (u < 0 || u > 1 || e.type === "turn") continue;
+    if (isGesture(e.type)) {
+      m.arms[e.type] = Math.max(m.arms[e.type] ?? 0, ramp(t - e.t, 0.3) * ramp(e.t + d - t, 0.35));
+      continue;
+    }
     m.angle = e.towards ? Math.atan2(e.towards[1] - y, e.towards[0] - x) : facing;
     const swing = Math.sin(Math.PI * Math.min(u * 1.15, 1));
     switch (e.type) {
@@ -49,14 +76,27 @@ export function motionAt(events: PlayerEvent[], t: number, x: number, y: number,
         m.stretch = ramp(u, 0.14) * ramp(1 - u, 0.22);
         m.reach = m.stretch;
         m.sliding = true;
+        m.ground = "slide";
         break;
       case "fall":
         m.stretch = ramp(u, 0.2) * ramp(1 - u, 0.15);
+        m.ground = "fall";
+        break;
+      case "knee-slide":
+      case "lie-back":
+        m.stretch = ramp(t - e.t, 0.4) * ramp(e.t + d - t, 0.5);
+        m.ground = e.type;
+        break;
+      case "bicycle":
+        m.stretch = ramp(t - e.t, 0.28) * ramp(e.t + d - t, 0.6);
+        m.ground = e.type;
+        m.clock = t - e.t;
         break;
       case "dive":
         m.stretch = ramp(u, 0.14) * ramp(1 - u, 0.1);
         m.lift = 0.5 * Math.sin(Math.PI * Math.min(u / 0.35, 1));
         m.diving = true;
+        m.ground = "dive";
         break;
     }
   }

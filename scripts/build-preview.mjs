@@ -19,7 +19,7 @@ mkdirSync("preview", { recursive: true });
 writeFileSync(
   "preview/index.html",
   `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Goal sketch movement test</title>
-<meta name="claude:search" content="A phone-first test page that plays top-down, hand-drawn animated sketches of three famous soccer goals. Pick a goal, play, pause, scrub, slow it down, and read what still needs checking against footage.">
+<meta name="claude:search" content="A phone-first test page that plays 3D and top-down animated sketches of famous soccer goals and their celebrations. Pick a goal, play, pause, scrub, slow it down, and read what still needs checking against footage.">
 <meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}</style></head>
 <body><div id="root"></div><script>${js}</script></body></html>`,
 );

@@ -15,6 +15,7 @@ export const ANGLES = {
 
 const SKIN = "#e9c99b";
 const KEEPER = "#e0a21b";
+const BASE_LAYER = "#8d9cc4";
 const BALL_RADIUS = 0.19;
 const LENS = 30;
 
@@ -45,15 +46,17 @@ export function createScene(canvas: HTMLCanvasElement, labels: HTMLCanvasElement
   const figures = goal.players.map((p) => ({ player: p, pose: createFigure(goal, p) }));
   const parts = createParts(scene, figures.length);
 
-  const framing = createFraming(goal);
+  const { framing, swing, after } = createFraming(goal);
   const target = new THREE.Vector3();
   const point = new THREE.Vector3();
 
-  function draw(width: number, height: number, dpr: number, t: number, angle: Angle, options: { names?: boolean; reducedMotion?: boolean } = {}) {
+  function draw(width: number, height: number, dpr: number, t: number, from: Angle, options: { names?: boolean; reducedMotion?: boolean; follow?: boolean } = {}) {
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height, false);
 
     camera.aspect = width / height;
+    const off = options.follow && !options.reducedMotion ? swing(t) : { turn: 0, tilt: 0 };
+    const angle = { turn: from.turn + off.turn, tilt: Math.max(from.tilt + off.tilt, 0.12) };
     const { x, z, span } = framing(t, angle, camera.aspect);
     const distance = span / 2 / (Math.tan((LENS * Math.PI) / 360) * camera.aspect);
     target.set(x, 0.9, z);
@@ -80,11 +83,13 @@ export function createScene(canvas: HTMLCanvasElement, labels: HTMLCanvasElement
     for (const { player, pose } of figures) {
       const j = pose(t);
       heads.push(j.head);
+      // Nobody stands between the camera and the celebration.
+      if (off.tilt < -0.02 && player.data.side === "defend" && camera.position.distanceTo(point.set(...j.pelvis)) < distance * 0.8) continue;
       dress(parts, j, player.data.side, player.data.role === "keeper", player.data.key);
     }
     parts.end();
     ball(t);
-    trail(t);
+    trail(t, 1 - 0.85 * after(t));
     net(t, options.reducedMotion);
     renderer.render(scene, camera);
 
@@ -326,7 +331,7 @@ function ballTexture() {
 /** Dots for a dribble, a line for a pass, a thick line for a shot. */
 function createTrail(scene: THREE.Scene, goal: CompiledGoal) {
   const dots: { t: number; x: number; y: number; big: boolean }[] = [];
-  const lines: { from: number; to: number; mesh: THREE.Mesh; perSample: number; samples: number }[] = [];
+  const lines: { from: number; to: number; mesh: THREE.Mesh; opacity: number; perSample: number; samples: number }[] = [];
   for (const s of goal.goal.ball) {
     if (s.type === "dribble") {
       let last: { x: number; y: number } | undefined;
@@ -354,7 +359,7 @@ function createTrail(scene: THREE.Scene, goal: CompiledGoal) {
       new THREE.MeshBasicMaterial({ color: INK.ball, transparent: true, opacity: shot ? 0.85 : 0.5 }),
     );
     scene.add(mesh);
-    lines.push({ from: s.from, to: s.to, mesh, perSample: around * 6, samples });
+    lines.push({ from: s.from, to: s.to, mesh, opacity: shot ? 0.85 : 0.5, perSample: around * 6, samples });
   }
   dots.sort((a, b) => a.t - b.t);
   const small = new THREE.InstancedMesh(
@@ -367,13 +372,18 @@ function createTrail(scene: THREE.Scene, goal: CompiledGoal) {
   dots.forEach((d, i) => small.setMatrixAt(i, m.makeScale(d.big ? 0.17 : 0.06, 1, d.big ? 0.17 : 0.06).setPosition(d.x, d.big ? 0.036 : 0.034, d.y)));
   scene.add(small);
 
-  return (t: number) => {
+  const strength = (small.material as THREE.MeshBasicMaterial).opacity;
+
+  /** `ink` fades the lines out of the way once the celebration starts. */
+  return (t: number, ink: number) => {
+    (small.material as THREE.MeshBasicMaterial).opacity = strength * ink;
     let n = 0;
     while (n < dots.length && dots[n].t <= t) n++;
     small.count = n;
     for (const l of lines) {
       const u = Math.min(Math.max((t - l.from) / (l.to - l.from), 0), 1);
       l.mesh.visible = u > 0;
+      (l.mesh.material as THREE.MeshBasicMaterial).opacity = l.opacity * ink;
       // The tube is spaced by distance and the ball by time, so find the ball on it.
       const b = goal.ball(Math.min(t, l.to - 1e-4));
       l.mesh.geometry.setDrawRange(0, u >= 1 ? Infinity : tubeCount(l.mesh, b.x, b.y, l.samples) * l.perSample);
@@ -504,7 +514,9 @@ function fade(c: string, key: boolean) {
 /** Attackers wear plain dark ink. Defenders wear red with a white band, so colour is never the only clue. */
 function dress(parts: Parts, j: Joints, side: "attack" | "defend", keeper: boolean, key: boolean) {
   const paint = (c: string) => fade(c, key);
-  const shirt = paint(keeper ? KEEPER : side === "attack" ? "#2b3a68" : INK.defend);
+  const colour = paint(keeper ? KEEPER : side === "attack" ? "#2b3a68" : INK.defend);
+  const off = j.shirt > 0.5;
+  const shirt = off ? paint(BASE_LAYER) : colour;
   const shorts = paint(keeper ? INK.attack : side === "attack" ? INK.attack : "#ffffff");
   const socks = paint(keeper ? KEEPER : side === "attack" ? "#ffffff" : INK.defend);
   const skin = paint(SKIN);
@@ -528,5 +540,16 @@ function dress(parts: Parts, j: Joints, side: "attack" | "defend", keeper: boole
     parts.round(j.ankle[s], 0.06, boots);
     parts.between("limb", j.ankle[s], j.toe[s], 0.058, boots);
     parts.round(j.toe[s], 0.055, boots);
+  }
+  if (!off) return;
+  // A plain shirt hanging from both hands.
+  const [l, r] = j.hand;
+  const top = lerp(l, r, 0.5);
+  const drop = (p: V3, by: number): V3 => [p[0], p[1] - by * FIGURE_SCALE, p[2]];
+  parts.between("torso", drop(top, 0.72), drop(top, -0.02), 0.27, colour, j.side, 0.2);
+  for (const [s, hand] of [l, r].entries()) {
+    const away = s ? 1 : -1;
+    const cuff: V3 = [hand[0] + j.side[0] * 0.2 * away, hand[1], hand[2] + j.side[2] * 0.2 * away];
+    parts.between("limb", drop(hand, 0.04), drop(cuff, 0.26), 0.085, colour);
   }
 }

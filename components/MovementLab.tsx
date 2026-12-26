@@ -7,7 +7,7 @@ import type { Goal } from "@/lib/goals/schema";
 import { GoalStage } from "./GoalStage";
 
 /** Phase 1 test page. It shows answers, so it is never part of the live game. */
-export function MovementLab({ goals, tabs }: { goals: Goal[]; tabs?: string[] }) {
+export function MovementLab({ goals, titles }: { goals: Goal[]; titles?: string[] }) {
   const [index, setIndex] = useState(0);
   const [names, setNames] = useState(false);
   const goal = goals[index];
@@ -21,11 +21,14 @@ export function MovementLab({ goals, tabs }: { goals: Goal[]; tabs?: string[] })
       </header>
 
       <nav aria-label="Goals">
-        {goals.map((g, i) => (
-          <button key={i} aria-pressed={i === index} onClick={() => setIndex(i)}>
-            {tabs?.[i] ?? `${g.scorer.split(" ").slice(-1)[0]} ${g.year}`}
-          </button>
-        ))}
+        <select id="goal" aria-label="Choose a goal" value={index} onChange={(e) => setIndex(Number(e.target.value))}>
+          {goals.map((g, i) => (
+            <option key={i} value={i}>
+              {i + 1}. {titles?.[i] ?? `${g.scorer}, ${g.year}`}
+            </option>
+          ))}
+        </select>
+        <button onClick={() => setIndex((index + 1) % goals.length)}>Next goal</button>
       </nav>
 
       <div className="layout">
@@ -43,6 +46,7 @@ export function MovementLab({ goals, tabs }: { goals: Goal[]; tabs?: string[] })
             <br />
             {goal.year} {goal.competition}, {goal.stage.toLowerCase()}
           </p>
+          {goal.celebration && <p>Celebration: {goal.celebration.summary}</p>}
           <p className={problems.length ? "check bad" : "check"}>
             {problems.length ? `${problems.length} movement problems` : "Passes all movement checks"}. Status: {goal.status}.
           </p>

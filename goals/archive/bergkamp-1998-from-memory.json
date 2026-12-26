@@ -1,0 +1,240 @@
+{
+  "id": "bergkamp-1998",
+  "status": "draft",
+  "difficulty": 2,
+  "scorer": "Dennis Bergkamp",
+  "acceptedAnswers": [
+    "Dennis Bergkamp",
+    "Bergkamp"
+  ],
+  "attackingTeam": "Netherlands",
+  "defendingTeam": "Argentina",
+  "competition": "World Cup",
+  "stage": "Quarter-final",
+  "year": 1998,
+  "finalScore": "Netherlands 2-1 Argentina",
+  "tags": [
+    "world-cup",
+    "long-pass",
+    "first-touch"
+  ],
+  "referenceUrl": "",
+  "duration": 7.7,
+  "strikeTime": 5.55,
+  "camera": [
+    { "t": 0, "x": 28, "y": 34, "zoom": 1.3 },
+    { "t": 1.5, "x": 29, "y": 32, "zoom": 1.3 },
+    { "t": 2.8, "x": 36, "y": 22, "zoom": 1.45 },
+    { "t": 4, "x": 45, "y": 9, "zoom": 2.7 },
+    { "t": 5.4, "x": 43, "y": 7.5, "zoom": 2.9 },
+    { "t": 6.3, "x": 39.8, "y": 7, "zoom": 2.7 },
+    { "t": 7.7, "x": 39.5, "y": 7, "zoom": 2.7 }
+  ],
+  "players": [
+    {
+      "id": "passer",
+      "side": "attack",
+      "label": "Frank de Boer",
+      "key": true,
+      "path": [
+        { "t": 0, "x": 13, "y": 60 },
+        { "t": 0.7, "x": 13.9, "y": 57.2 },
+        { "t": 1.2, "x": 14.7, "y": 54.8 },
+        { "t": 1.5, "x": 15, "y": 53.8 },
+        { "t": 2.1, "x": 15.6, "y": 52.2 },
+        { "t": 3.5, "x": 17, "y": 50.4 },
+        { "t": 5.5, "x": 19, "y": 47.5 }
+      ]
+    },
+    {
+      "id": "scorer",
+      "side": "attack",
+      "label": "Dennis Bergkamp",
+      "key": true,
+      "path": [
+        { "t": 0, "x": 41.6, "y": 34.6 },
+        { "t": 0.9, "x": 42, "y": 33.2 },
+        { "t": 1.4, "x": 42.7, "y": 31.2 },
+        { "t": 2.2, "x": 44.8, "y": 25.9 },
+        { "t": 3.2, "x": 47.2, "y": 17.8 },
+        { "t": 3.9, "x": 48.4, "y": 12.4 },
+        { "t": 4.2, "x": 48.7, "y": 10.7 },
+        { "t": 4.55, "x": 48.9, "y": 9.7 },
+        { "t": 4.9, "x": 48.8, "y": 9.2, "sharp": true },
+        { "t": 5.25, "x": 47.3, "y": 8.6 },
+        { "t": 5.55, "x": 45.8, "y": 8.1 },
+        { "t": 5.9, "x": 44.9, "y": 7.6 },
+        { "t": 6.6, "x": 44.4, "y": 7 }
+      ],
+      "events": [
+        { "t": 3.95, "type": "jump", "duration": 0.5 },
+        {
+          "t": 4.72,
+          "type": "feint",
+          "towards": [50.6, 8.2],
+          "duration": 0.24
+        }
+      ]
+    },
+    {
+      "id": "att3",
+      "side": "attack",
+      "label": "",
+      "key": false,
+      "path": [
+        { "t": 0, "x": 30, "y": 33 },
+        { "t": 1.6, "x": 30.5, "y": 30 },
+        { "t": 3, "x": 32, "y": 21.5 },
+        { "t": 4.4, "x": 33, "y": 14.5 },
+        { "t": 5.6, "x": 34, "y": 10.5 },
+        { "t": 6.4, "x": 34.3, "y": 9.6 }
+      ]
+    },
+    {
+      "id": "ayala",
+      "side": "defend",
+      "label": "Roberto Ayala",
+      "key": true,
+      "path": [
+        { "t": 0, "x": 39.8, "y": 30.6 },
+        { "t": 1.2, "x": 40.2, "y": 29.4 },
+        { "t": 1.75, "x": 41, "y": 27.6 },
+        { "t": 2.5, "x": 43, "y": 22.4 },
+        { "t": 3.4, "x": 45.2, "y": 15.6 },
+        { "t": 4.1, "x": 46.3, "y": 11.6 },
+        { "t": 4.6, "x": 46.9, "y": 9.6 },
+        { "t": 4.95, "x": 47.9, "y": 7.7 },
+        { "t": 5.3, "x": 49.4, "y": 6.3 },
+        { "t": 5.75, "x": 50.4, "y": 5.9, "sharp": true },
+        { "t": 6.3, "x": 49.6, "y": 5.8 }
+      ],
+      "events": [
+        {
+          "t": 4.88,
+          "type": "slide",
+          "towards": [51.5, 5.2],
+          "duration": 1,
+          "tackle": true
+        }
+      ]
+    },
+    {
+      "id": "def2",
+      "side": "defend",
+      "label": "",
+      "key": true,
+      "path": [
+        { "t": 0, "x": 28, "y": 28.5 },
+        { "t": 1.5, "x": 28.6, "y": 26.5 },
+        { "t": 3, "x": 31.4, "y": 18.5 },
+        { "t": 4.4, "x": 34.6, "y": 12.2 },
+        { "t": 5.2, "x": 37.4, "y": 9.6 },
+        { "t": 5.9, "x": 38.8, "y": 8.2 },
+        { "t": 6.5, "x": 39.2, "y": 7.8 }
+      ]
+    },
+    {
+      "id": "def3",
+      "side": "defend",
+      "label": "",
+      "key": false,
+      "path": [
+        { "t": 0, "x": 17, "y": 31 },
+        { "t": 1.6, "x": 18.5, "y": 28.5 },
+        { "t": 3.4, "x": 24, "y": 19.5 },
+        { "t": 5.2, "x": 28.5, "y": 12 },
+        { "t": 6.4, "x": 30, "y": 9.8 }
+      ]
+    },
+    {
+      "id": "keeper",
+      "side": "defend",
+      "role": "keeper",
+      "label": "Carlos Roa",
+      "key": true,
+      "path": [
+        { "t": 0, "x": 35, "y": 3.2 },
+        { "t": 2.4, "x": 35.6, "y": 2.6 },
+        { "t": 3.8, "x": 37.4, "y": 2.2 },
+        { "t": 4.6, "x": 39, "y": 2.6 },
+        { "t": 5.3, "x": 39.8, "y": 2.9 },
+        { "t": 5.62, "x": 39.7, "y": 2.8 },
+        { "t": 6, "x": 38.6, "y": 2.4 },
+        { "t": 6.6, "x": 38.4, "y": 2.4 }
+      ],
+      "events": [
+        {
+          "t": 5.66,
+          "type": "dive",
+          "towards": [36.2, 2.4],
+          "duration": 2
+        }
+      ]
+    }
+  ],
+  "ball": [
+    {
+      "type": "dribble",
+      "from": 0,
+      "to": 1.5,
+      "player": "passer",
+      "touches": [
+        { "t": 0, "x": 13.3, "y": 59.3 },
+        { "t": 0.75, "x": 14.5, "y": 56 }
+      ]
+    },
+    {
+      "type": "pass",
+      "from": 1.5,
+      "to": 4.2,
+      "path": [
+        [15.4, 53.2],
+        [49, 10]
+      ],
+      "curve": 0.8,
+      "height": 9,
+      "startHeight": 0,
+      "endHeight": 1.2,
+      "player": "passer",
+      "receiver": "scorer"
+    },
+    {
+      "type": "dribble",
+      "from": 4.2,
+      "to": 5.55,
+      "player": "scorer",
+      "touches": [
+        { "t": 4.2, "x": 49, "y": 10 },
+        { "t": 4.9, "x": 48.6, "y": 8.5 }
+      ]
+    },
+    {
+      "type": "shot",
+      "from": 5.55,
+      "to": 6.12,
+      "path": [
+        [45.1, 7.6],
+        [31, 0]
+      ],
+      "curve": -0.5,
+      "height": 1.9,
+      "endHeight": 1.8
+    }
+  ],
+  "review": {
+    "confirmed": [
+      "Match, stage, year, final score, and that it came at the very end of normal time",
+      "Frank de Boer's pass of about 50 to 60 yards",
+      "Three touches: kill it in the air with the right foot, flick it inside Ayala, finish with the outside of the right foot into the top corner"
+    ],
+    "unsure": [
+      "Exactly where in the box he controls it, and how close to the byline",
+      "Where de Boer hits the pass from, and how high it flies",
+      "Whether the second touch goes past Ayala or between his legs. Here it goes past him as he slides by.",
+      "Which top corner. It is drawn at the far one.",
+      "How long the ball takes to drop after the first touch",
+      "Roa's starting position and dive",
+      "The second Dutch attacker and the two other defenders are placed by guesswork"
+    ]
+  }
+}

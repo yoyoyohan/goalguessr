@@ -48,6 +48,9 @@ These are optional additions to the format in the brief.
 - `ball[].hits` is `left-post`, `right-post` or `bar`.
 - `review` lists what is confirmed and what still needs checking against footage.
 
+- `celebration` holds a one-line `summary` and `look`, the moment the camera shows the scorer from the front. With it, players keep following their paths after the ball goes in. Without it, everyone eases to a stop.
+- Celebration events for a player: `arms-wide`, `arms-up`, `fist`, `hug`, `shirt`, `knee-slide` and `lie-back`. Add `towards` to say where a standing player faces. `bicycle` is an overhead kick that meets the ball 0.45 seconds after it starts.
+
 A player can also have `"foot": "left"` or `"right"`, which sets the foot the 3D figure kicks with.
 
 `strikePose` is accepted, but the close-up drawing is not built yet.
