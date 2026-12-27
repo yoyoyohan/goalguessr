@@ -235,6 +235,7 @@ function hash(id: string) {
 /** Bodies on the ground, described as [forward, up, right] and turned to the way they go down. */
 function groundPose({ ground: kind, angle, clock }: Motion): Joints {
   if (kind === "bicycle") return bicyclePose(angle, clock);
+  if (kind === "backflip") return backflipPose(angle, clock);
   const [c, s] = [Math.cos(angle), Math.sin(angle)];
   const at = (f: number, u: number, r: number): V3 => [c * f - s * r, u, s * f + c * r];
   const pair = (l: V3, r: V3): [V3, V3] => [at(...l), at(...r)];
@@ -349,6 +350,29 @@ function bicyclePose(angle: number, clock: number): Joints {
     hip: both([pelvis[0], pelvis[1], 0.1]),
     knee: [at(leftKnee), at(rightKnee)], ankle: [at(leftAnkle), at(rightAnkle)],
     toe: [at(toe(leftKnee, leftAnkle)), at(toe(rightKnee, rightAnkle))],
+  };
+}
+
+/** One backward somersault, landing on the feet. `u` runs from 0 to 1. */
+function backflipPose(angle: number, u: number): Joints {
+  const [c, s] = [Math.cos(angle), Math.sin(angle)];
+  const turn = 2 * Math.PI * smooth(u);
+  const [ct, st] = [Math.cos(turn), Math.sin(turn)];
+  const tuck = Math.sin(Math.PI * u);
+  const height = 0.9 + 0.55 * tuck;
+  // [forward, up, right] measured from the hips, standing and tucked, then turned over backward.
+  const at = (stand: V3, tucked: V3): V3 => {
+    const [f, up, r] = mix(stand, tucked, tuck);
+    const [f2, up2] = [f * ct - up * st, f * st + up * ct];
+    return [c * f2 - s * r, height + up2, s * f2 + c * r];
+  };
+  const both = ([f, up, r]: V3, [f2, up2, r2]: V3): [V3, V3] => [at([f, up, -r], [f2, up2, -r2]), at([f, up, r], [f2, up2, r2])];
+  return {
+    side: [-s, 0, c], shirt: 0,
+    pelvis: at([0, 0, 0], [0, 0, 0]), chest: at([0, 0.42, 0], [0.08, 0.41, 0]), neck: at([0, 0.55, 0], [0.12, 0.53, 0]), head: at([0, 0.75, 0], [0.2, 0.71, 0]),
+    shoulder: both([0, 0.48, 0.21], [0.1, 0.47, 0.21]), elbow: both([0.05, 0.62, 0.38], [0.3, 0.3, 0.32]), hand: both([0.08, 0.86, 0.42], [0.44, 0.1, 0.24]),
+    hip: both([0, -0.03, 0.1], [0, -0.03, 0.1]), knee: both([0.04, -0.42, 0.12], [0.38, 0.1, 0.13]),
+    ankle: both([-0.02, -0.81, 0.12], [0.3, -0.3, 0.12]), toe: both([0.14, -0.86, 0.13], [0.42, -0.38, 0.12]),
   };
 }
 

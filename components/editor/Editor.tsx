@@ -12,7 +12,7 @@ import { type Film, Video } from "./Video";
 import { View3D } from "./View3D";
 
 const SPEEDS = [0.25, 0.5, 1];
-const MOVES: PlayerEvent["type"][] = ["lunge", "slide", "fall", "jump", "turn", "feint", "dive", "bicycle", "arms-wide", "arms-up", "fist", "hug", "shirt", "knee-slide", "lie-back"];
+const MOVES: PlayerEvent["type"][] = ["lunge", "slide", "fall", "jump", "turn", "feint", "dive", "bicycle", "arms-wide", "arms-up", "fist", "hug", "shirt", "knee-slide", "lie-back", "backflip"];
 const FRAME = 0.04;
 
 type History = { past: Goal[]; now: Goal; future: Goal[] };
