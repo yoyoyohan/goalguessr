@@ -248,6 +248,7 @@ export const PLAYERS: string[] = [
   "Jean Tigana",
   "Jean-Pierre Papin",
   "Jermain Defoe",
+  "Jermaine Jones",
   "Joaquín",
   "Joe Cole",
   "Johan Cruyff",
