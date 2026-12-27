@@ -21,6 +21,7 @@
   ],
   "referenceUrl": "https://www.youtube.com/watch?v=tsBDaFllufc",
   "referenceStart": 0.3,
+  "referenceEmbed": false,
   "duration": 14.9,
   "strikeTime": 3.65,
   "celebration": {
@@ -403,7 +404,7 @@
       "to": 4.55,
       "path": [
         [43.56, 6.04],
-        [33.89, -0.0]
+        [33.89, 0]
       ],
       "height": 1.79,
       "startHeight": 0.06,
@@ -421,7 +422,7 @@
         [4.31, 36.52, 1.65, 1.77],
         [4.39, 35.64, 1.1, 1.69],
         [4.47, 34.77, 0.55, 1.54],
-        [4.55, 33.89, -0.0, 1.33]
+        [4.55, 33.89, 0, 1.33]
       ]
     }
   ],

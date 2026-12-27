@@ -21,6 +21,7 @@
   ],
   "referenceUrl": "https://www.youtube.com/watch?v=DeKSmd-hjwo",
   "referenceStart": 5.2,
+  "referenceEmbed": false,
   "duration": 19.4,
   "strikeTime": 4.66,
   "strikePose": "diving-header",
