@@ -6,11 +6,11 @@ import { makeCode } from "@/lib/game/challenge";
 import { GOALS_A_DAY } from "@/lib/game/schedule";
 import { MAX_GUESSES, points, type Round, shareText, total } from "@/lib/game/score";
 import type { Goal } from "@/lib/goals/schema";
-import { Countdown, Dots, outcome, ShareButton } from "./parts";
+import { Countdown, Dots, outcome, ShareButton, site } from "./parts";
 import { Trophy } from "./Spinner";
 
 export type Ended = {
-  kind: "daily" | "late" | "training" | "challenge" | /** Today's five once more, for testing. It counts for nothing. */ "again";
+  kind: "daily" | "late" | "training" | "challenge" | /** Today's five once more, for testing. It counts for nothing. */ "again" | /** Five goals played to dare a friend. */ "duel";
   title: string;
   /** Matchday number, when it was a day's game. */
   number?: number;
@@ -23,9 +23,6 @@ export type Ended = {
 };
 
 type Props = Ended & { streak: number; career: number; onWatch: (g: Goal) => void; onHome: () => void; onAgain: () => void };
-
-/** The real site's address. Inside a preview or on this computer a link would not open for anyone else. */
-const site = () => (location.protocol === "https:" && !/claude/.test(location.hostname) ? location.origin : "");
 
 export function Results({ kind, title, number, goals, rounds, target, streak, career, onWatch, onHome, onAgain }: Props) {
   const sum = total(rounds);
@@ -61,6 +58,7 @@ export function Results({ kind, title, number, goals, rounds, target, streak, ca
           </p>
           <Dots rounds={rounds} count={rounds.length} />
           {target !== undefined && <p>Your friend scored {target}.</p>}
+          {kind === "duel" && <p>Now send it. Your friend gets the same five goals.</p>}
         </div>
         <div className="tear">
           <span>{GAME_NAME}</span>
@@ -71,7 +69,7 @@ export function Results({ kind, title, number, goals, rounds, target, streak, ca
       </article>
       <div className="actions">
         {number !== undefined && <ShareButton label="Share result" text={shareText(GAME_NAME, number, rounds, url).trim()} />}
-        {dare && <ShareButton label="Challenge a friend" text={dare} className={number === undefined ? "kick" : "ghost"} />}
+        {dare && <ShareButton label={kind === "duel" ? "Send the duel" : "Duel a friend"} text={dare} className={number === undefined ? "kick" : "ghost"} />}
         <button className="ghost" onClick={kind === "training" || kind === "again" ? onAgain : onHome}>
           {kind === "training" ? "Train again" : kind === "again" ? "Play again" : "More ways to play"}
         </button>

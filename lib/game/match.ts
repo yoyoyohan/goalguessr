@@ -33,3 +33,23 @@ export function suggest(typed: string, players: string[], limit = 5): string[] {
     .slice(0, limit)
     .map((p) => p.name);
 }
+
+/** One or two letters out, so worth telling the player they nearly have it. */
+export function nearly(guess: string, accepted: string[]): boolean {
+  const g = plain(guess);
+  return accepted.some((a) => {
+    const n = plain(a);
+    return n.length > 3 && g !== n && distance(g, n) <= (n.length > 6 ? 2 : 1);
+  });
+}
+
+/** How many letters have to be added, dropped or changed to get from one word to the other. */
+function distance(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next.push(Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)));
+    row = next;
+  }
+  return row[b.length];
+}

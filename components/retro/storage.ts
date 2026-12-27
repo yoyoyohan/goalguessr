@@ -129,3 +129,20 @@ export function saveNight(night: boolean) {
     // Storage is blocked. It lasts until the page closes.
   }
 }
+
+const NAME = "goal-game-name";
+/** The name last used in a drawing room. */
+export function loadName(): string {
+  try {
+    return localStorage.getItem(NAME) ?? "";
+  } catch {
+    return "";
+  }
+}
+export function saveName(name: string) {
+  try {
+    localStorage.setItem(NAME, name);
+  } catch {
+    // Storage is blocked. It is asked for again next time.
+  }
+}

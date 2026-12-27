@@ -1,12 +1,11 @@
 "use client";
 
-import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GoalStage } from "@/components/GoalStage";
 import { GAME_NAME } from "@/config/game";
 import type { Kit } from "@/lib/game/career";
 import { cluesFor } from "@/lib/game/clues";
-import { isCorrect, plain, suggest } from "@/lib/game/match";
-import { PLAYERS } from "@/lib/game/players";
+import { isCorrect, plain } from "@/lib/game/match";
 import { MAX_GUESSES, points, type Round, total } from "@/lib/game/score";
 import { sound } from "@/lib/game/sound";
 import { clipUrl, watchUrl } from "@/lib/goals/reference";
@@ -14,6 +13,7 @@ import type { Goal } from "@/lib/goals/schema";
 import { CardArt } from "./art";
 import { Edit } from "./Edit";
 import { Icon } from "./icons";
+import { NameEntry } from "./NameEntry";
 import { Clues, Dots, Flip, Tilt } from "./parts";
 
 type Props = {
@@ -149,76 +149,20 @@ export function Match({ goals, played = [], missed = 0, about, last, clips, nigh
 }
 
 function GuessBox({ misses, note, onGuess }: { misses: number; note: string; onGuess: (name: string | null) => void }) {
-  const [text, setText] = useState("");
-  const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(-1);
-  const input = useRef<HTMLInputElement>(null);
-  const options = useMemo(() => (open ? suggest(text, PLAYERS) : []), [open, text]);
   const worth = MAX_GUESSES - misses;
-
-  const send = (name: string) => {
-    if (!name.trim()) return input.current?.focus();
-    setText("");
-    setOpen(false);
-    setActive(-1);
-    onGuess(name.trim());
-  };
-  const pick = (name: string) => {
-    setText(name);
-    setOpen(false);
-    setActive(-1);
-    input.current?.focus();
-  };
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (active >= 0 && options[active]) pick(options[active]);
-    else send(text);
-  };
-
   return (
-    <form className="guess" onSubmit={submit}>
+    <div className="guess">
       <p className="note" role="status" key={misses}>
         {note || "Every miss turns over a clue."} <b>{worth === 1 ? "Last guess, worth 1 point." : `Worth ${worth} points now.`}</b>
       </p>
-      <div className={`entry ${misses ? "shake" : ""}`} key={`e${misses}`}>
-        {options.length > 0 && (
-          <ul id="names" role="listbox" aria-label="Players">
-            {options.map((name, i) => (
-              <li key={name} id={`name-${i}`} role="option" aria-selected={i === active} onPointerDown={(e) => { e.preventDefault(); pick(name); }}>
-                {name}
-              </li>
-            ))}
-          </ul>
+      <NameEntry key={`e${misses}`} className={misses ? "shake" : ""} onName={onGuess}>
+        {(clear) => (
+          <button type="button" className="skip" onClick={() => { clear(); onGuess(null); }}>
+            {worth === 1 ? "Give up" : "Skip"}
+          </button>
         )}
-        <input
-          ref={input}
-          id="guess"
-          role="combobox"
-          aria-label="Name of the scorer"
-          aria-expanded={options.length > 0}
-          aria-controls="names"
-          aria-activedescendant={active >= 0 ? `name-${active}` : undefined}
-          placeholder="Player name"
-          autoComplete="off"
-          autoCorrect="off"
-          spellCheck={false}
-          enterKeyHint="go"
-          value={text}
-          onChange={(e) => { setText(e.target.value); setOpen(true); setActive(-1); }}
-          onBlur={() => setOpen(false)}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") setOpen(false);
-            if (!options.length || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
-            e.preventDefault();
-            setActive((active + (e.key === "ArrowDown" ? 1 : options.length + (active < 0 ? 1 : 0) - 1)) % options.length);
-          }}
-        />
-        <button className="shoot">Shoot</button>
-        <button type="button" className="skip" onClick={() => { setText(""); onGuess(null); }}>
-          {worth === 1 ? "Give up" : "Skip"}
-        </button>
-      </div>
-    </form>
+      </NameEntry>
+    </div>
   );
 }
 

@@ -131,6 +131,9 @@ export function Tilt({ children, className = "" }: { children: ReactNode; classN
   );
 }
 
+/** The real site's address. Inside a preview or on this computer a link would not open for anyone else. */
+export const site = () => (location.protocol === "https:" && !/claude/.test(location.hostname) ? location.origin : "");
+
 /** Copies text, or opens the phone's own share sheet. Shows the text itself if neither is allowed. */
 export function ShareButton({ text, label, className = "kick" }: { text: string; label: string; className?: string }) {
   const [state, setState] = useState<"" | "copied" | "manual">("");

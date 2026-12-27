@@ -28,7 +28,8 @@ Press Ctrl+C in the terminal to stop it.
 | Golden goal | Four names, and one miss ends it |
 | Training | Up to five goals of one kind, such as solo runs or late winners |
 | Past matchdays | Days you missed, up to two weeks back |
-| Beat a friend | A code that holds five goals and a score. It needs no server and gives no names away |
+| Duel | Play five goals, then send a code that holds them and your score. It needs no server and gives no names away |
+| Draw the goal | A room for 2 to 10 friends. One draws a famous goal live, the rest race to name the scorer. The artist can watch the goal while drawing |
 
 Today's goals never turn up in another mode until today's game is finished. Points from every mode raise the player's rank, which unlocks balls and shot lines in the locker.
 
@@ -97,3 +98,11 @@ These are optional additions to the format in the brief.
 A player can also have `"foot": "left"` or `"right"`, which sets the foot the 3D figure kicks with.
 
 `strikePose` is accepted, but the close-up drawing is not built yet.
+
+## Draw the goal
+
+`lib/draw/rules.ts` holds the rules, `session.ts` one player's side of a room, and `components/retro/Draw.tsx` the screens. The host's browser runs the rules. Only the artist's browser is told which goal it is, so it judges the guesses, and nobody else is sent the answer until the turn ends.
+
+Players reach each other through the small `Room` type in `lib/draw/room.ts`. It has two versions: the preview's own live connection, and tabs of one browser for trying it on your computer. **The live site needs a third, using a service that passes messages between players.** Until one is chosen, the live site says that drawing rooms aren't open.
+
+`PAST_MATCHDAYS_OPEN` in `config/game.ts` is where past matchdays can be closed once there is a way to pay for them. Nothing is charged for now.

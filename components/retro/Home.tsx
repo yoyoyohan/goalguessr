@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { GAME_NAME } from "@/config/game";
+import { GAME_NAME, PAST_MATCHDAYS_OPEN } from "@/config/game";
 import { rankFor } from "@/lib/game/career";
 import { readCode } from "@/lib/game/challenge";
 import { THEME_MIN, THEMES } from "@/lib/game/quick";
@@ -34,6 +34,8 @@ type Props = {
   onTicket: () => void;
   /** Only in the preview. */
   onAgain?: () => void;
+  onDuel: () => void;
+  onDraw: () => void;
   onQuick: (mode: QuickMode) => void;
   onTheme: (goals: Goal[], name: string) => void;
   onFixture: (f: Fixture) => void;
@@ -73,6 +75,10 @@ export function Home(p: Props) {
               {started ? `Carry on with goal ${p.rounds.length + 1}` : "Kick off"}
             </button>
           )}
+          <p className="friendly">
+            <button onClick={p.onDuel}>Duel a friend</button>
+            <button onClick={p.onDraw}>Draw the goal</button>
+          </p>
           <dl className="board">
             <div>
               <dt>Matchday</dt>
@@ -98,6 +104,48 @@ export function Home(p: Props) {
       </section>
 
       <div className="below">
+        <h2>Play with friends</h2>
+        <div className="versus">
+          <article className="mode duel">
+            <Cover id="friend" />
+            <div>
+              <h3>Duel</h3>
+              <p>Play five goals, then send them to a friend. Same goals, best score wins.</p>
+              <div className="go">
+                <button className="kick" onClick={p.onDuel}>
+                  Start a duel
+                </button>
+                <button className="ghost" aria-expanded={open === "friend"} onClick={flip("friend")}>
+                  I have a code
+                </button>
+              </div>
+            </div>
+          </article>
+          {open === "friend" && <Friend goals={p.all} onChallenge={p.onChallenge} finished={p.finished} onTicket={p.onTicket} />}
+          <article className="mode draw">
+            <Cover id="draw" />
+            <div>
+              <h3>Draw the goal</h3>
+              <p>One of you draws a famous goal live. Everyone else races to name the scorer.</p>
+              <div className="go">
+                <button className="kick" onClick={p.onDraw}>
+                  Open the drawing room
+                </button>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <h2>Play on your own</h2>
+        <div className="solo">
+          <Mode id="stoppage" name="Stoppage time" about="Four names, one tap, 45 seconds." best={p.best.stoppage} onGo={() => p.onQuick("stoppage")} />
+          <Mode id="golden" name="Golden goal" about="Keep going until your first miss." best={p.best.golden} onGo={() => p.onQuick("golden")} />
+          <Mode id="training" name="Training" about="Pick your kind of goal. No clock." action="Pick a session" open={open === "training"} onGo={flip("training")} />
+          <Mode id="fixtures" name="Past matchdays" about="Catch up on days you missed." action="Pick a day" locked={!PAST_MATCHDAYS_OPEN} open={open === "fixtures"} onGo={flip("fixtures")} />
+        </div>
+        {open === "training" && <Themes pool={p.pool} onTheme={p.onTheme} />}
+        {open === "fixtures" && <Fixtures list={p.fixtures} onFixture={p.onFixture} />}
+
         <button className="rank" onClick={p.onLocker}>
           <span>
             <small>Your rank</small>
@@ -111,54 +159,30 @@ export function Home(p: Props) {
           </span>
         </button>
 
-        <h2>More ways to play</h2>
-        <ul className="covers">
-          <li className="wide">
-            <button onClick={() => p.onQuick("stoppage")}>
-              <Cover id="stoppage" />
-              <strong>Stoppage time</strong>
-              <small>Four names, one tap, 45 seconds.{p.best.stoppage > 0 && ` Best: ${p.best.stoppage}.`}</small>
-            </button>
-          </li>
-          <li>
-            <button onClick={() => p.onQuick("golden")}>
-              <Cover id="golden" />
-              <strong>Golden goal</strong>
-              <small>One miss ends it.{p.best.golden > 0 && ` Best: ${p.best.golden}.`}</small>
-            </button>
-          </li>
-          <li>
-            <button aria-expanded={open === "training"} onClick={flip("training")}>
-              <Cover id="training" />
-              <strong>Training</strong>
-              <small>Pick your kind of goal.</small>
-            </button>
-          </li>
-          <li>
-            <button aria-expanded={open === "fixtures"} onClick={flip("fixtures")}>
-              <Cover id="fixtures" />
-              <strong>Past matchdays</strong>
-              <small>Catch up on days you missed.</small>
-            </button>
-          </li>
-          <li>
-            <button aria-expanded={open === "friend"} onClick={flip("friend")}>
-              <Cover id="friend" />
-              <strong>Beat a friend</strong>
-              <small>Same five goals, best score wins.</small>
-            </button>
-          </li>
-        </ul>
-
-        {open === "training" && <Themes pool={p.pool} onTheme={p.onTheme} />}
-        {open === "fixtures" && <Fixtures list={p.fixtures} onFixture={p.onFixture} />}
-        {open === "friend" && <Friend goals={p.all} onChallenge={p.onChallenge} finished={p.finished} onTicket={p.onTicket} />}
-
         <button className="plain" onClick={p.onHow}>
           How to play
         </button>
       </div>
     </main>
+  );
+}
+
+type ModeProps = { id: "stoppage" | "golden" | "training" | "fixtures"; name: string; about: string; best?: number; action?: string; open?: boolean; locked?: boolean; onGo: () => void };
+
+function Mode({ id, name, about, best = 0, action = "Play", open, locked = false, onGo }: ModeProps) {
+  return (
+    <article className="mode">
+      <Cover id={id} />
+      <div>
+        <h3>{name}</h3>
+        <p>
+          {about} {best > 0 && <b>Best: {best}.</b>}
+        </p>
+        <button className="kick" aria-label={action === "Play" ? `Play ${name}` : undefined} aria-expanded={open} disabled={locked} onClick={onGo}>
+          {locked ? "Members only" : action}
+        </button>
+      </div>
+    </article>
   );
 }
 
@@ -209,15 +233,18 @@ function Friend({ goals, finished, onTicket, onChallenge }: { goals: Goal[]; fin
   const [wrong, setWrong] = useState(false);
   return (
     <section className="drawer" ref={show}>
-      <h3>Beat a friend</h3>
+      <h3>Got a code?</h3>
       <p>
-        {finished ? "Challenge someone from " : "Finish any five goals and the ticket gives you a code to send. "}
+        Paste what your friend sent you.{" "}
         {finished && (
-          <button className="plain inline" onClick={onTicket}>
-            today&apos;s ticket
-          </button>
+          <>
+            You can also duel someone over today&apos;s five from{" "}
+            <button className="plain inline" onClick={onTicket}>
+              your ticket
+            </button>
+            .
+          </>
         )}
-        {finished && "."} Been sent one? Paste it here.
       </p>
       {wrong && (
         <p className="sorry" role="alert">

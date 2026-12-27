@@ -82,8 +82,8 @@ function Ball({ x, y, r, base = "#f8efd8", patch = "#1c1a17" }: { x: number; y: 
 const LINE = { stroke: "#1c1a17", strokeWidth: 4, strokeLinejoin: "round", strokeLinecap: "round" } as const;
 
 /** Programme covers for the other ways to play. */
-export function Cover({ id }: { id: "stoppage" | "golden" | "training" | "fixtures" | "friend" }) {
-  const [sky, ray] = { stoppage: ["#d23f2c", "#b5301f"], golden: ["#2b3a68", "#35487f"], training: ["#e67a2c", "#d96b1e"], fixtures: ["#3f8f9f", "#2f7584"], friend: ["#f0b32f", "#e3a21d"] }[id];
+export function Cover({ id }: { id: "stoppage" | "golden" | "training" | "fixtures" | "friend" | "draw" }) {
+  const [sky, ray] = { stoppage: ["#d23f2c", "#b5301f"], golden: ["#2b3a68", "#35487f"], training: ["#e67a2c", "#d96b1e"], fixtures: ["#3f8f9f", "#2f7584"], friend: ["#f0b32f", "#e3a21d"], draw: ["#7fb58d", "#6ba57c"] }[id];
   return (
     <svg viewBox="0 0 200 130" aria-hidden="true">
       <rect x="-900" y="-200" width="2000" height="600" fill={sky} />
@@ -127,6 +127,18 @@ export function Cover({ id }: { id: "stoppage" | "golden" | "training" | "fixtur
           <path d="M68 14V30M116 14V30" strokeWidth="7" />
           <path d="M62 62H72M87 62H97M112 62H122M62 80H72M87 80H97M62 98H72" strokeWidth="8" />
           <path d="M108 84L115 92L128 76" stroke="#155c40" strokeWidth="6" fill="none" />
+        </g>
+      )}
+      {id === "draw" && (
+        <g {...LINE}>
+          <path d="M40 24L156 14L166 112L50 122Z" fill="#1d7049" />
+          <path d="M70 21L73 46L125 42L122 17M82 20L83 30L112 28L111 18" fill="none" stroke="#f8efd8" strokeWidth="3.5" />
+          <circle cx="76" cy="92" r="9" fill="#22355f" stroke="#f8efd8" />
+          <path d="M112 60H128V76H112Z" fill="#d23f2c" />
+          <path d="M88 86Q112 100 128 84" fill="none" stroke="#8fd6ff" strokeDasharray="9 8" />
+          <path d="M130 84L168 40L182 52L143 95L127 99Z" fill="#f0b32f" />
+          <path d="M168 40L176 31Q184 30 190 42L182 52Z" fill="#d23f2c" />
+          <path d="M130 84L143 95L127 99Z" fill="#f8efd8" />
         </g>
       )}
       {id === "friend" && (

@@ -9,6 +9,8 @@ const GLYPHS = {
   play: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 5 3.8 2.8-1.5 4.4H9.7l-1.5-4.4L12 8Zm0-5v5m8.6 1.2-4.8 1.6m1.5 8.5-3-4.1m-7.6 4.1 3-4.1M3.4 9.2l4.8 1.6",
   album: "M5 3h11l3 3v15H5zM9 8h6v6H9zM9 18h6",
   locker: "M5 3h14v18H5zM12 3v18M9 7H7.5M9 9.5H7.5M16.5 7H15M16.5 9.5H15M9.7 13v2.5M14.3 13v2.5",
+  undo: "M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11H8",
+  bin: "M4.5 6.5h15M9.5 6V3.5h5V6M6.5 6.5l1 14h9l1-14M10.3 10.5v6M13.7 10.5v6",
   stats: "M4 21V11h4v10M10 21V4h4v17M16 21v-7h4v7M2 21h20",
 };
 export type Glyph = keyof typeof GLYPHS;

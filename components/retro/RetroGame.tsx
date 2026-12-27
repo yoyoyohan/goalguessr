@@ -5,6 +5,7 @@ import { GoalStage } from "@/components/GoalStage";
 import { GAME_NAME } from "@/config/game";
 import { badges } from "@/lib/game/badges";
 import { type Career, kitFor, NEW_CAREER } from "@/lib/game/career";
+import { readRoomCode } from "@/lib/draw/rules";
 import { readCode } from "@/lib/game/challenge";
 import { shuffled } from "@/lib/game/random";
 import { dayNumber, GOALS_A_DAY, goalsFor } from "@/lib/game/schedule";
@@ -14,6 +15,7 @@ import { isMuted, setMuted, sound, wake } from "@/lib/game/sound";
 import type { Goal } from "@/lib/goals/schema";
 import { Album } from "./Album";
 import { type Challenge, type Fixture, Home } from "./Home";
+import { Draw } from "./Draw";
 import { How } from "./How";
 import { Icon, type Glyph } from "./icons";
 import { Locker } from "./Locker";
@@ -35,7 +37,7 @@ const matchday = (date: string) => Math.max(dayNumber(date) - dayNumber(FIRST_DA
 const PAST = 14;
 
 /** What is being played right now. */
-type Game = ({ type: "match" } & Omit<Ended, "rounds"> & { date?: string }) | { type: "quick"; mode: QuickMode };
+type Game = ({ type: "match" } & Omit<Ended, "rounds"> & { date?: string }) | { type: "quick"; mode: QuickMode } | { type: "draw"; code?: string };
 
 /**
  * `goals` is every goal in the album. Each day's five are dealt from it.
@@ -65,8 +67,11 @@ export function RetroGame({ goals: all, clips = true, tryout = false }: { goals:
     setNight(loadNight());
     setQuiet(isMuted());
     loadSongs();
-    const code = new URLSearchParams(location.search).get("c");
+    const link = new URLSearchParams(location.search);
+    const code = link.get("c");
     if (code) setDared(readCode(code, all));
+    const room = readRoomCode(link.get("room") ?? "");
+    if (room) setGame({ type: "draw", code: room });
     // A page left open overnight moves on to the new day.
     const check = () => setDate(localDate());
     document.addEventListener("visibilitychange", check);
@@ -116,6 +121,12 @@ export function RetroGame({ goals: all, clips = true, tryout = false }: { goals:
   const daily = { type: "match", kind: "daily", title: `Matchday ${matchday(date)}`, number: matchday(date), goals, date } satisfies Game;
   const again = () => start({ type: "match", kind: "again", title: `Matchday ${matchday(date)} again`, goals });
   const train = (from: Goal[], title: string) => start({ type: "match", kind: "training", title, goals: shuffled(from).slice(0, GOALS_A_DAY).sort((a, b) => a.difficulty - b.difficulty), from });
+  const duel = () => start({ type: "match", kind: "duel", title: "Duel", goals: shuffled(pool).slice(0, GOALS_A_DAY).sort((a, b) => a.difficulty - b.difficulty) });
+  const draw = () => {
+    wake();
+    setGame({ type: "draw" });
+    window.scrollTo(0, 0);
+  };
   const challenge = (c: Challenge) => {
     setDared(undefined);
     // Sent from today's game: it is played as today's game, not spoiled by a side match.
@@ -158,6 +169,8 @@ export function RetroGame({ goals: all, clips = true, tryout = false }: { goals:
       />
     );
   }
+
+  if (game?.type === "draw") return <Draw pool={pool} all={all} code={game.code} night={night} quiet={quiet} onLeave={() => go("play")} onMute={mute} />;
 
   if (game) {
     const { kind, date: on, goals: five } = game;
@@ -283,6 +296,8 @@ export function RetroGame({ goals: all, clips = true, tryout = false }: { goals:
             go("ticket");
           }}
           onAgain={tryout ? again : undefined}
+          onDuel={duel}
+          onDraw={draw}
           onQuick={(mode) => start({ type: "quick", mode })}
           onTheme={train}
           onFixture={(f) => start({ type: "match", kind: "late", title: `Matchday ${f.number}`, number: f.number, goals: goalsFor(all, f.date), date: f.date })}
