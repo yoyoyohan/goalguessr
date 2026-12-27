@@ -6,6 +6,7 @@ export type Theme = { id: string; name: string; about: string; goals: string[] }
 
 export const THEMES: Theme[] = [
   { id: "european-nights", name: "European nights", about: "Goals that decided Champions League finals", goals: ["ramos-2014", "drogba-2012", "vinicius-2024", "bale-2018", "coman-2020"] },
+  { id: "one-step-away", name: "One step from the final", about: "Champions League semi-finals", goals: ["bernardo-silva-2023", "joselu-2024", "frattesi-2025", "saul-2016", "acerbi-2025"] },
   { id: "upside-down", name: "Upside down", about: "Overhead kicks and scissor kicks", goals: ["garnacho-2023", "richarlison-2022", "shaqiri-2016", "can-2017", "berbatov-2010"] },
   { id: "added-time", name: "Deep into added time", about: "Winners when the match was nearly over", goals: ["owen-2009", "bergwijn-2022", "deeney-2013", "nelson-2023", "mane-2019"] },
   { id: "dead-ball", name: "Over the wall", about: "Direct free kicks", goals: ["szoboszlai-2025", "trippier-2018", "rashford-2019", "honda-2010", "ward-prowse-2020"] },
