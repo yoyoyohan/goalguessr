@@ -14,6 +14,7 @@ export const THEMES: Theme[] = [
   { id: "from-range", name: "From way out", about: "Premier League goals from outside the area", goals: ["rooney-2014", "townsend-2018", "de-bruyne-2017", "caicedo-2024", "matic-2018"] },
   { id: "south-africa-2010", name: "Summer in South Africa", about: "World Cup 2010, vuvuzelas and all", goals: ["tshabalala-2010", "tevez-2010", "ozil-2010", "quagliarella-2010", "villa-2010"] },
   { id: "brazil-2014", name: "Summer in Brazil", about: "The best hits of World Cup 2014", goals: ["robben-2014", "dempsey-2014", "schurrle-2014", "shaqiri-2014", "jones-2014"] },
+  { id: "euros", name: "Two summers of Euros", about: "Euro 2016 and Euro 2020", goals: ["shaw-2021", "bale-2016", "chiesa-2021", "modric-2016", "locatelli-2021"] },
   { id: "russia-2018", name: "Summer in Russia", about: "The best hits of World Cup 2018", goals: ["pavard-2018", "quaresma-2018", "nacho-2018", "di-maria-2018", "cheryshev-2018"] },
   { id: "germany-2024", name: "Summer in Germany", about: "Moments from Euro 2024", goals: ["watkins-2024", "merino-2024", "guler-2024", "palmer-2024"] },
   { id: "clasico", name: "El Clásico", about: "Real Madrid against Barcelona", goals: ["messi-2011", "bellingham-2023", "bale-2014", "messi-2017"] },
