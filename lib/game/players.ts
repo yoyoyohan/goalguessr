@@ -139,6 +139,7 @@ export const PLAYERS: string[] = [
   "Emmanuel Adebayor",
   "Emmanuel Petit",
   "Emre Belözoğlu",
+  "Emre Can",
   "Endrick",
   "Enner Valencia",
   "Enzo Fernández",
