@@ -60,7 +60,7 @@ html:has(.retro), body:has(.retro) { margin: 0; background: #155c40; }
 
 /* Home: the title stands in a full stadium, with the rest of the club below it */
 .home { flex: 1; }
-.hero { position: relative; display: grid; min-height: min(calc(100svh - 150px), 720px); overflow: clip; border-bottom: 6px solid var(--gold); background: linear-gradient(#3f8f9f, #f2c66d 32%, #e8843a 48%, var(--grass) 48.5%); }
+.hero { position: relative; display: grid; min-height: min(calc(100svh - 300px), 620px); overflow: clip; border-bottom: 6px solid var(--gold); background: linear-gradient(#3f8f9f, #f2c66d 32%, #e8843a 48%, var(--grass) 48.5%); }
 .night .hero { background: linear-gradient(#070d1f, #2b3f74 48%, #143f2b 48.5%); }
 .ground { position: absolute; inset: 0; width: 100%; height: 100%; display: block; animation: rise .8s both; }
 @keyframes rise { from { opacity: 0; } }
@@ -69,7 +69,7 @@ html:has(.retro), body:has(.retro) { margin: 0; background: #155c40; }
   text-shadow: .012em .012em 0 var(--red), .024em .024em 0 var(--red), .036em .036em 0 var(--red), .048em .048em 0 #a92c1c, .06em .06em 0 #a92c1c, .072em .072em 0 #8c2316, .084em .084em 0 #8c2316, .096em .096em 0 #6f1a10, .108em .108em 0 #6f1a10, .15em .16em .1em #00000073; }
 .intro > p { font-size: clamp(17px, 4.9vw, 21px); line-height: 1.2; font-weight: 600; background: var(--deep); padding: 4px 12px 6px; border-radius: 8px; }
 .retro .intro .again { min-width: 210px; background: var(--deep); }
-.intro .kick { min-width: 210px; min-height: 66px; font-size: 29px; margin-top: auto; }
+.intro .kick { min-width: 210px; min-height: 66px; font-size: 29px; }
 .intro .board { max-width: 100%; margin: 4px 0; }
 .intro .dots { background: var(--deep); padding: 8px 10px; border-radius: 24px; }
 .below { max-width: 1240px; margin: 0 auto; padding: 18px 18px 10px; display: grid; gap: 16px; }
@@ -97,6 +97,7 @@ html:has(.retro), body:has(.retro) { margin: 0; background: #155c40; }
 .solo .mode p { font-size: 18px; }
 .retro .solo .kick { min-height: 48px; font-size: 21px; padding-inline: 20px; }
 .retro .kick:disabled { background: #7d7565; box-shadow: 0 6px 0 #4a443b; cursor: default; filter: none; transform: none; }
+.start { display: grid; justify-items: start; gap: 12px; margin-top: auto; }
 .friendly { display: flex; flex-wrap: wrap; gap: 8px; }
 .home .intro .friendly { background: none; padding: 0; font-size: 20px; }
 .retro .friendly button { background: var(--cream); color: var(--ink); border-radius: 10px; padding: 4px 14px 6px; font-weight: 700; box-shadow: 0 4px 0 #8f8261, 0 8px 10px #0000004d; }
@@ -115,9 +116,14 @@ html:has(.retro), body:has(.retro) { margin: 0; background: #155c40; }
 .retro .fixtures button:not(:disabled):hover { background: #ffffff29; }
 .fixtures b { display: grid; place-items: center; height: 40px; border-radius: 7px; background: var(--slate); color: var(--gold); font-size: 22px; }
 .fixtures .go { color: var(--gold); }
-.paste { display: flex; flex-wrap: wrap; gap: 10px 12px; }
-.paste input { flex: 1 1 220px; height: 54px; border: 0; border-radius: 10px; background: #fffaf0; color: var(--ink); padding: 0 14px; font-size: 20px; font-weight: 600; }
-.retro .paste .kick { min-height: 48px; font-size: 21px; }
+.paste { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; background: var(--deep); border-radius: 14px; padding: 12px 16px 20px; }
+.paste label { grid-column: 1 / -1; font-weight: 700; font-size: 21px; }
+.paste label small { font-size: 17px; font-weight: 500; color: #d9cdb0; margin-left: 4px; }
+.paste input { width: 100%; height: 54px; border: 0; border-radius: 10px; background: #fffaf0; color: var(--ink); padding: 0 14px; font-size: 20px; font-weight: 600; }
+.retro .paste .kick { min-height: 50px; font-size: 21px; padding-inline: 24px; }
+.paste .sorry { grid-column: 1 / -1; padding-top: 6px; }
+.small { font-size: 16px; color: #d9cdb0; }
+.mode h3 em { font: 700 17px/1 "Barlow Condensed", sans-serif; background: var(--gold); color: var(--ink); border-radius: 6px; padding: 3px 8px 4px; vertical-align: middle; }
 .sorry { display: flex; gap: 8px; color: #ffd0c2; }
 .sorry svg { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 .retro .plain { justify-self: start; padding: 0 2px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
@@ -523,15 +529,20 @@ html:has(.retro), body:has(.retro) { margin: 0; background: #155c40; }
   .inside::before { height: 210px; }
   .page > h1 { margin-bottom: 34px; }
   .inside::after { top: 200px; }
-  .hero { min-height: min(calc(100svh - 230px), 720px); }
-  .home .intro { padding: 5vh 0 26px max(5vw, 24px); gap: 16px; }
+  .hero { min-height: min(calc(100svh - 390px), 560px); }
+  .home .intro { padding: 40px 0 24px max(5vw, 24px); gap: 14px; }
+  .start { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+  .retro .friendly button { min-height: 58px; padding-inline: 20px; }
   .below { padding: 26px max(2vw, 24px) 20px; gap: 20px; }
   .below h2 { font-size: 40px; }
   .versus, .solo { gap: 24px; }
-  .versus .mode > svg { height: 210px; }
-  .versus .mode > div { padding: 20px 24px 28px; }
-  .retro .versus h3 { font-size: 46px; }
-  .versus .mode p { font-size: 23px; }
+  .versus .mode { grid-template-columns: 40% minmax(0, 1fr); }
+  .versus .mode > div { padding: 16px 22px 24px; }
+  .retro .versus h3 { font-size: 40px; }
+  .versus .mode p { font-size: 21px; }
+  .paste { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 20px; padding: 14px 20px 20px; }
+  .paste label { grid-column: auto; }
+  .paste label small { display: block; margin: 0; }
   .retro .solo h3 { font-size: 32px; }
   .options { gap: 14px 12px; }
   .retro .options button { min-height: 84px; font-size: 25px; position: relative; }
@@ -539,9 +550,9 @@ html:has(.retro), body:has(.retro) { margin: 0; background: #155c40; }
   .recap ol { grid-template-columns: 1fr 1fr; }
   .locker .trophy { height: 300px; }
   .picks { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
-  .home .intro .kick { min-height: 78px; font-size: 34px; min-width: 240px; }
+  .home .intro .kick { min-height: 70px; font-size: 32px; min-width: 240px; }
   .home .intro .friendly { font-size: 23px; }
-  .home h1 { font-size: clamp(84px, min(11vw, 17vh), 170px); }
+  .home h1 { font-size: clamp(80px, min(8.6vw, 14vh), 130px); max-width: none; }
   .intro > p { font-size: 26px; }
   .intro .board { margin: 0; padding: 14px 20px 16px; gap: 24px; }
   .results { grid-template-columns: 300px minmax(0, 1fr); align-items: center; }

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { GAME_NAME, PAST_MATCHDAYS_OPEN } from "@/config/game";
+import { readRoomCode } from "@/lib/draw/rules";
 import { rankFor } from "@/lib/game/career";
 import { readCode } from "@/lib/game/challenge";
 import { THEME_MIN, THEMES } from "@/lib/game/quick";
@@ -35,7 +36,8 @@ type Props = {
   /** Only in the preview. */
   onAgain?: () => void;
   onDuel: () => void;
-  onDraw: () => void;
+  /** With a code when a friend has sent one. */
+  onDraw: (code?: string) => void;
   onQuick: (mode: QuickMode) => void;
   onTheme: (goals: Goal[], name: string) => void;
   onFixture: (f: Fixture) => void;
@@ -47,7 +49,7 @@ type Props = {
 const nice = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 
 export function Home(p: Props) {
-  const [open, setOpen] = useState<"" | "training" | "fixtures" | "friend">("");
+  const [open, setOpen] = useState<"" | "training" | "fixtures">("");
   const rank = rankFor(p.points);
   const started = p.rounds.length > 0;
   const flip = (which: typeof open) => () => setOpen(open === which ? "" : which);
@@ -59,26 +61,28 @@ export function Home(p: Props) {
         <div className="intro">
           <h1>{GAME_NAME}</h1>
           <p>Five famous goals, redrawn. Who scored them?</p>
-          {p.finished ? (
-            <>
-              <button className="kick" onClick={p.onTicket}>
-                See today&apos;s ticket
-              </button>
-              {p.onAgain && (
-                <button className="ghost again" onClick={p.onAgain}>
-                  Play again
+          <div className="start">
+            {p.finished ? (
+              <>
+                <button className="kick" onClick={p.onTicket}>
+                  See today&apos;s ticket
                 </button>
-              )}
-            </>
-          ) : (
-            <button className="kick" onClick={p.onPlay}>
-              {started ? `Carry on with goal ${p.rounds.length + 1}` : "Kick off"}
-            </button>
-          )}
-          <p className="friendly">
-            <button onClick={p.onDuel}>Duel a friend</button>
-            <button onClick={p.onDraw}>Draw the goal</button>
-          </p>
+                {p.onAgain && (
+                  <button className="ghost again" onClick={p.onAgain}>
+                    Play again
+                  </button>
+                )}
+              </>
+            ) : (
+              <button className="kick" onClick={p.onPlay}>
+                {started ? `Carry on with goal ${p.rounds.length + 1}` : "Kick off"}
+              </button>
+            )}
+            <p className="friendly">
+              <button onClick={p.onDuel}>Duel a friend</button>
+              <button onClick={() => p.onDraw()}>Draw the goal</button>
+            </p>
+          </div>
           <dl className="board">
             <div>
               <dt>Matchday</dt>
@@ -115,26 +119,26 @@ export function Home(p: Props) {
                 <button className="kick" onClick={p.onDuel}>
                   Start a duel
                 </button>
-                <button className="ghost" aria-expanded={open === "friend"} onClick={flip("friend")}>
-                  I have a code
-                </button>
               </div>
             </div>
           </article>
-          {open === "friend" && <Friend goals={p.all} onChallenge={p.onChallenge} finished={p.finished} onTicket={p.onTicket} />}
           <article className="mode draw">
             <Cover id="draw" />
             <div>
-              <h3>Draw the goal</h3>
+              <h3>
+                Draw the goal <em>New</em>
+              </h3>
               <p>One of you draws a famous goal live. Everyone else races to name the scorer.</p>
               <div className="go">
-                <button className="kick" onClick={p.onDraw}>
+                <button className="kick" onClick={() => p.onDraw()}>
                   Open the drawing room
                 </button>
               </div>
             </div>
           </article>
         </div>
+
+        <Code goals={p.all} onChallenge={p.onChallenge} onDraw={p.onDraw} />
 
         <h2>Play on your own</h2>
         <div className="solo">
@@ -162,6 +166,7 @@ export function Home(p: Props) {
         <button className="plain" onClick={p.onHow}>
           How to play
         </button>
+        <p className="small">Not affiliated with or endorsed by any player, club, league or FIFA.</p>
       </div>
     </main>
   );
@@ -228,41 +233,32 @@ function Fixtures({ list, onFixture }: { list: Fixture[]; onFixture: Props["onFi
   );
 }
 
-function Friend({ goals, finished, onTicket, onChallenge }: { goals: Goal[]; finished: boolean; onTicket: () => void; onChallenge: Props["onChallenge"] }) {
+/** One box for everything a friend can send: a duel or a drawing room. */
+function Code({ goals, onChallenge, onDraw }: { goals: Goal[]; onChallenge: Props["onChallenge"]; onDraw: Props["onDraw"] }) {
   const [text, setText] = useState("");
   const [wrong, setWrong] = useState(false);
   return (
-    <section className="drawer" ref={show}>
-      <h3>Got a code?</h3>
-      <p>
-        Paste what your friend sent you.{" "}
-        {finished && (
-          <>
-            You can also duel someone over today&apos;s five from{" "}
-            <button className="plain inline" onClick={onTicket}>
-              your ticket
-            </button>
-            .
-          </>
-        )}
-      </p>
+    <form
+      className="paste"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const duel = readCode(text, goals);
+        const room = readRoomCode(text);
+        if (duel) onChallenge(duel);
+        else if (room) onDraw(room);
+        else setWrong(true);
+      }}
+    >
+      <label htmlFor="code">
+        Got a code? <small>From a duel or a drawing room</small>
+      </label>
+      <input id="code" aria-invalid={wrong} placeholder="Paste it here" autoComplete="off" autoCapitalize="characters" spellCheck={false} value={text} onChange={(e) => { setText(e.target.value); setWrong(false); }} />
+      <button className="kick">Join</button>
       {wrong && (
         <p className="sorry" role="alert">
           <Icon name="help" /> That code didn&apos;t work. Copy the whole message.
         </p>
       )}
-      <form
-        className="paste"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const found = readCode(text, goals);
-          if (found) onChallenge(found);
-          else setWrong(true);
-        }}
-      >
-        <input id="code" aria-label="Challenge code" aria-invalid={wrong} placeholder="Challenge code" autoComplete="off" autoCapitalize="characters" spellCheck={false} value={text} onChange={(e) => { setText(e.target.value); setWrong(false); }} />
-        <button className="kick">Accept</button>
-      </form>
-    </section>
+    </form>
   );
 }

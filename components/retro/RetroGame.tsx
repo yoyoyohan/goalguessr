@@ -122,9 +122,9 @@ export function RetroGame({ goals: all, clips = true, tryout = false }: { goals:
   const again = () => start({ type: "match", kind: "again", title: `Matchday ${matchday(date)} again`, goals });
   const train = (from: Goal[], title: string) => start({ type: "match", kind: "training", title, goals: shuffled(from).slice(0, GOALS_A_DAY).sort((a, b) => a.difficulty - b.difficulty), from });
   const duel = () => start({ type: "match", kind: "duel", title: "Duel", goals: shuffled(pool).slice(0, GOALS_A_DAY).sort((a, b) => a.difficulty - b.difficulty) });
-  const draw = () => {
+  const draw = (code?: string) => {
     wake();
-    setGame({ type: "draw" });
+    setGame({ type: "draw", code });
     window.scrollTo(0, 0);
   };
   const challenge = (c: Challenge) => {
