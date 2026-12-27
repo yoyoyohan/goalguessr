@@ -16,7 +16,7 @@ const playerEvent = z.strictObject({
   type: z.enum([
     "lunge", "slide", "fall", "jump", "turn", "feint", "dive", "bicycle",
     // Celebrations. With `towards`, a player who is standing still faces that spot.
-    "arms-wide", "arms-up", "fist", "hug", "shirt", "knee-slide", "lie-back",
+    "arms-wide", "arms-up", "fist", "hug", "shirt", "knee-slide", "lie-back", "backflip",
   ]),
   towards: xy.optional(),
   /** Seconds. Each motion has a sensible default. */

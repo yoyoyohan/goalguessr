@@ -1,15 +1,23 @@
-import { describe, expect, it } from "vitest";
-import { compileGoal, RATE } from "../lib/engine/compile";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { compileGoal, RATE, type CompiledGoal } from "../lib/engine/compile";
 import { loadGoals } from "../lib/goals/load";
 import { createFigure, FIGURE_SCALE } from "../lib/three/figure";
 
 const SIDES = [0, 1] as const;
 
 for (const goal of loadGoals()) {
-  const compiled = compileGoal(goal);
-  const figures = compiled.players.map((player) => ({ player, pose: createFigure(compiled, player) }));
-
   describe(`legs in ${goal.id}`, () => {
+    let compiled: CompiledGoal;
+    let figures: { player: CompiledGoal["players"][number]; pose: ReturnType<typeof createFigure> }[] = [];
+    // One goal at a time: all of them together do not fit in memory.
+    beforeAll(() => {
+      compiled = compileGoal(goal);
+      figures = compiled.players.map((player) => ({ player, pose: createFigure(compiled, player) }));
+    });
+    afterAll(() => {
+      figures = [];
+    });
+
     it("keeps planted feet still on the grass", () => {
       const slides: number[] = [];
       for (const { player, pose } of figures)

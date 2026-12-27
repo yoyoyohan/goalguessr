@@ -16,13 +16,13 @@ export type Motion = {
   diving: boolean;
   /** How the body lies while `stretch` is above 0. */
   ground: Ground;
-  /** Seconds since that motion began. */
+  /** Seconds since that motion began. For a backflip, how far round it is, 0 to 1. */
   clock: number;
   /** How far the arms are into each gesture, 0 to 1. */
   arms: Partial<Record<Gesture, number>>;
 };
 
-export type Ground = "slide" | "fall" | "dive" | "knee-slide" | "lie-back" | "bicycle";
+export type Ground = "slide" | "fall" | "dive" | "knee-slide" | "lie-back" | "bicycle" | "backflip";
 export type Gesture = "arms-wide" | "arms-up" | "fist" | "hug" | "shirt";
 
 const GESTURES: ReadonlySet<string> = new Set<Gesture>(["arms-wide", "arms-up", "fist", "hug", "shirt"]);
@@ -47,6 +47,7 @@ export const DEFAULT_DURATION: Record<PlayerEvent["type"], number> = {
   shirt: 3,
   "knee-slide": 2.5,
   "lie-back": 2.5,
+  backflip: 0.9,
 };
 
 export function motionAt(events: PlayerEvent[], t: number, x: number, y: number, facing: number): Motion {
@@ -91,6 +92,11 @@ export function motionAt(events: PlayerEvent[], t: number, x: number, y: number,
         m.stretch = ramp(t - e.t, 0.28) * ramp(e.t + d - t, 0.6);
         m.ground = e.type;
         m.clock = t - e.t;
+        break;
+      case "backflip":
+        m.stretch = ramp(t - e.t, 0.12) * ramp(e.t + d - t, 0.12);
+        m.ground = e.type;
+        m.clock = u;
         break;
       case "dive":
         m.stretch = ramp(u, 0.14) * ramp(1 - u, 0.1);
