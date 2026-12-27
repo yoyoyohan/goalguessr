@@ -138,8 +138,9 @@ export const cleanName = (text: string) => text.replace(/[\p{C}\s]+/gu, " ").tri
 
 /** No vowels, so a code never spells anything, and nothing that looks like something else. */
 const LETTERS = "BCDFGHJKMNPQRTVWXZ";
-export const newCode = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => LETTERS[n % LETTERS.length]).join("");
-export const readRoomCode = (text: string) => {
-  const last = text.toUpperCase().match(/\b[A-Z]{4}\b(?!.*\b[A-Z]{4}\b)/s)?.[0];
-  return last && [...last].every((c) => LETTERS.includes(c)) ? last : undefined;
+/** Drawing rooms have four letters and live duels have five, so one box can take either. */
+export const CODE = { draw: 4, duel: 5 };
+export const newCode = (size = CODE.draw) => Array.from(crypto.getRandomValues(new Uint32Array(size)), (n) => LETTERS[n % LETTERS.length]).join("");
+export const readRoomCode = (text: string, size = CODE.draw) => {
+  return (text.toUpperCase().match(/\b[A-Z]+\b/g) ?? []).filter((w) => w.length === size && [...w].every((c) => LETTERS.includes(c))).at(-1);
 };

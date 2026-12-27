@@ -26,9 +26,12 @@ Press Ctrl+C in the terminal to stop it.
 | Today's five | Five guesses a goal, with a clue after each miss. The only mode that counts towards the streak |
 | Stoppage time | Four names to pick from and a 45-second clock that right answers add to |
 | Golden goal | Four names, and one miss ends it |
-| Training | Up to five goals of one kind, such as solo runs or late winners |
+| Themes | Sets of three to five goals. Each can be played once, and its goals turn up nowhere else |
+| Quick eye | Five goals in slow motion. The sooner you name the scorer, the more it is worth |
+| What happens next? | The picture stops before the shot, and you say which part of the goal it goes in |
 | Past matchdays | Days you missed, up to two weeks back |
-| Duel | Play five goals, then send a code that holds them and your score. It needs no server and gives no names away |
+| Live duel | Two players see the same goal at the same time. The first to name the scorer wins it |
+| Sent duel | Play five goals, then send a code that holds them and your score. It needs no server and gives no names away |
 | Draw the goal | A room for 2 to 10 friends. One draws a famous goal live, the rest race to name the scorer. The artist can watch the goal while drawing |
 
 Today's goals never turn up in another mode until today's game is finished. Points from every mode raise the player's rank, which unlocks balls and shot lines in the locker.
@@ -98,6 +101,23 @@ These are optional additions to the format in the brief.
 A player can also have `"foot": "left"` or `"right"`, which sets the foot the 3D figure kicks with.
 
 `strikePose` is accepted, but the close-up drawing is not built yet.
+
+## How the goals are shared out
+
+`lib/game/bank.ts` puts every goal in one place only, so no mix of modes ever reaches them all:
+
+- **Themes** are listed by goal id in `config/themes.ts`. Add one there once its goals are in the bank.
+- **Daily** goals are dealt five a day, and are what past matchdays use.
+- **Arcade** goals are the small set behind the quick modes, duels and drawing rooms.
+- **Held** goals are never shown to anyone.
+
+The last three depend only on a goal's id, so adding goals does not move the old ones. "One go" is remembered in the browser. Clearing the browser's data resets it, until there are accounts or a server.
+
+## Live duels and penalties
+
+`lib/duel/session.ts` runs a live duel over the same rooms as Draw the goal. The host's browser keeps the score. Each player's time is measured from when the goal started on their own screen, so a slow connection does not lose you the goal.
+
+`lib/game/shootout.ts` turns a swipe into a shot, decides whether it goes in, and writes it as a goal file for the normal 3D engine to play.
 
 ## Draw the goal
 

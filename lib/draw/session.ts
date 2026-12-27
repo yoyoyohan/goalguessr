@@ -162,7 +162,9 @@ export class Session {
 
   /** An easy, a middling and a hard goal, by three different players. */
   private deal(used: string[]): Goal[] {
-    const left = shuffled(this.goals.filter((g) => !used.includes(g.id)));
+    // A long game can use up every goal. Then they start again.
+    const fresh = this.goals.filter((g) => !used.includes(g.id));
+    const left = shuffled(fresh.length >= 3 ? fresh : this.goals);
     const picked: Goal[] = [];
     for (const wanted of [(g: Goal) => g.difficulty <= 2, (g: Goal) => g.difficulty === 3, (g: Goal) => g.difficulty >= 4, () => true, () => true, () => true]) {
       const g = left.find((x) => wanted(x) && !picked.some((p) => p.scorer === x.scorer));

@@ -15,6 +15,7 @@ import { Edit } from "./Edit";
 import { Icon } from "./icons";
 import { NameEntry } from "./NameEntry";
 import { Clues, Dots, Flip, Tilt } from "./parts";
+import { Shooter } from "./Shooter";
 
 type Props = {
   goals: Goal[];
@@ -32,17 +33,19 @@ type Props = {
   onMiss?: (misses: number) => void;
   onRound: (rounds: Round[]) => void;
   onFinish: (rounds: Round[]) => void;
+  /** Scored the penalty that follows a right answer. */
+  onBonus: () => void;
   onLeave: () => void;
   onMute: () => void;
 };
 
 /** A run of goals, each with five guesses and a clue after every miss. Used by every mode that is not against the clock. */
-export function Match({ goals, played = [], missed = 0, about, last, clips, night, quiet, kit, onMiss, onRound, onFinish, onLeave, onMute }: Props) {
+export function Match({ goals, played = [], missed = 0, about, last, clips, night, quiet, kit, onMiss, onRound, onFinish, onBonus, onLeave, onMute }: Props) {
   const [rounds, setRounds] = useState(played);
   const [index, setIndex] = useState(Math.min(played.length, goals.length - 1));
   const [misses, setMisses] = useState(missed);
   const [tried, setTried] = useState<string[]>([]);
-  const [phase, setPhase] = useState<"guess" | "goal" | "result">("guess");
+  const [phase, setPhase] = useState<"guess" | "goal" | "shoot" | "result">("guess");
   const [note, setNote] = useState("");
   const [real, setReal] = useState(false);
   const [replaying, setReplaying] = useState(false);
@@ -93,7 +96,7 @@ export function Match({ goals, played = [], missed = 0, about, last, clips, nigh
     setReplaying(Boolean(clue.replay));
     setNote(`${name === null ? "Skipped." : `Not ${name}.`} New clue: ${clue.the}.`);
   };
-  const done = useCallback(() => setPhase("result"), []);
+  const done = useCallback(() => setPhase("shoot"), []);
   const advance = () => {
     if (index + 1 === goals.length) return onFinish(rounds);
     setIndex(index + 1);
@@ -123,7 +126,7 @@ export function Match({ goals, played = [], missed = 0, about, last, clips, nigh
         </span>
       </header>
       <main className="field">
-        {phase === "goal" ? (
+        {phase === "goal" || phase === "shoot" ? (
           <div className="stage" />
         ) : real ? (
           <RealClip goal={goal} />
@@ -144,6 +147,7 @@ export function Match({ goals, played = [], missed = 0, about, last, clips, nigh
         </div>
       </main>
       {phase === "goal" && round && <Edit goal={goal} round={round} turn={index} night={night} kit={kit} onDone={done} />}
+      {phase === "shoot" && <Shooter night={night} kit={kit} onGoal={onBonus} onDone={() => setPhase("result")} />}
     </div>
   );
 }

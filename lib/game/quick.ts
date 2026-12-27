@@ -28,18 +28,3 @@ export function options(goal: Goal, goals: Goal[], random: () => number = Math.r
     .map((o) => o.name);
   return shuffled([goal.scorer, ...others], random);
 }
-
-export type Theme = { id: string; name: string; test: (g: Goal) => boolean };
-const tagged = (...tags: string[]) => (g: Goal) => g.tags.some((t) => tags.includes(t));
-export const THEMES: Theme[] = [
-  { id: "all", name: "Anything goes", test: () => true },
-  { id: "world-cup", name: "World Cup", test: (g) => g.competition === "World Cup" },
-  { id: "champions", name: "Champions League", test: (g) => g.competition === "Champions League" },
-  { id: "solo", name: "Solo runs", test: tagged("solo-run") },
-  { id: "air", name: "Volleys and headers", test: tagged("volley", "header", "bicycle-kick") },
-  { id: "range", name: "From distance", test: tagged("long-range", "free-kick") },
-  { id: "late", name: "Late winners", test: tagged("late-winner", "last-minute") },
-  { id: "niche", name: "Proper ball knowledge", test: (g) => g.difficulty >= 3 },
-];
-/** A theme with fewer goals than this is left out. */
-export const THEME_MIN = 3;

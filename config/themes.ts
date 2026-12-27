@@ -1,0 +1,14 @@
+/**
+ * Themes are played once and never again. Each has three to five goals, and those goals turn up nowhere else in the game.
+ * To add one, list the ids of goals that are in the bank. A goal can only be in one theme.
+ */
+export type Theme = { id: string; name: string; about: string; goals: string[] };
+
+export const THEMES: Theme[] = [
+  { id: "european-nights", name: "European nights", about: "Goals that decided Champions League finals", goals: ["ramos-2014", "drogba-2012", "vinicius-2024", "bale-2018", "coman-2020"] },
+  { id: "upside-down", name: "Upside down", about: "Overhead kicks and scissor kicks", goals: ["garnacho-2023", "richarlison-2022", "shaqiri-2016", "can-2017", "berbatov-2010"] },
+  { id: "russia-2018", name: "Summer in Russia", about: "The best hits of World Cup 2018", goals: ["pavard-2018", "quaresma-2018", "nacho-2018", "di-maria-2018", "cheryshev-2018"] },
+  { id: "germany-2024", name: "Summer in Germany", about: "Moments from Euro 2024", goals: ["watkins-2024", "merino-2024", "guler-2024", "palmer-2024"] },
+  { id: "clasico", name: "El Clásico", about: "Real Madrid against Barcelona", goals: ["messi-2011", "bellingham-2023", "bale-2014", "messi-2017"] },
+  { id: "on-your-own", name: "Do it yourself", about: "One player, one run, one finish", goals: ["son-2019", "sterling-2014", "hazard-2017", "neymar-2011"] },
+];

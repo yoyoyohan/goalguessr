@@ -6,6 +6,7 @@ export function How({ onPlay }: { onPlay: () => void }) {
         <li>Watch the sketch. It is a real goal, redrawn from the match.</li>
         <li>Name the scorer. You get five guesses.</li>
         <li>Each miss turns over a clue and costs you a point.</li>
+        <li>Get it right and you take a penalty. Swipe to shoot. Scoring adds a point to your rank.</li>
       </ol>
       <div className="twocol">
         <section>

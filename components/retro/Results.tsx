@@ -10,7 +10,7 @@ import { Countdown, Dots, outcome, ShareButton, site } from "./parts";
 import { Trophy } from "./Spinner";
 
 export type Ended = {
-  kind: "daily" | "late" | "training" | "challenge" | /** Today's five once more, for testing. It counts for nothing. */ "again" | /** Five goals played to dare a friend. */ "duel";
+  kind: "daily" | "late" | /** A set that can only be played once. */ "theme" | "challenge" | /** Today's five once more, for testing. It counts for nothing. */ "again" | /** Five goals played to dare a friend. */ "duel";
   title: string;
   /** Matchday number, when it was a day's game. */
   number?: number;
@@ -18,8 +18,8 @@ export type Ended = {
   rounds: Round[];
   /** A friend's score. */
   target?: number;
-  /** What a training session was picked from. */
-  from?: Goal[];
+  /** Which theme it was. */
+  theme?: string;
 };
 
 type Props = Ended & { streak: number; career: number; onWatch: (g: Goal) => void; onHome: () => void; onAgain: () => void };
@@ -44,7 +44,8 @@ export function Results({ kind, title, number, goals, rounds, target, streak, ca
             : "Rebuilding season";
   const rank = rankFor(career);
   const url = site();
-  const code = goals.length === GOALS_A_DAY ? makeCode(goals.map((g) => g.id), sum) : undefined;
+  // A theme's goals stay in the theme, so it can't be sent on as a duel.
+  const code = kind !== "theme" && goals.length === GOALS_A_DAY ? makeCode(goals.map((g) => g.id), sum) : undefined;
   const dare = code && `I got ${sum}/${max} on these five goals in ${GAME_NAME}. Beat that.\n${url ? `${url}/?c=${code}` : `Challenge code: ${code}`}`;
   return (
     <main className="page results">
@@ -70,10 +71,11 @@ export function Results({ kind, title, number, goals, rounds, target, streak, ca
       <div className="actions">
         {number !== undefined && <ShareButton label="Share result" text={shareText(GAME_NAME, number, rounds, url).trim()} />}
         {dare && <ShareButton label={kind === "duel" ? "Send the duel" : "Duel a friend"} text={dare} className={number === undefined ? "kick" : "ghost"} />}
-        <button className="ghost" onClick={kind === "training" || kind === "again" ? onAgain : onHome}>
-          {kind === "training" ? "Train again" : kind === "again" ? "Play again" : "More ways to play"}
+        {kind === "theme" && <ShareButton label="Share result" text={`I got ${sum}/${max} on the ${title} theme in ${GAME_NAME}. You only get one go.${url ? `\n${url}` : ""}`} className="kick" />}
+        <button className="ghost" onClick={kind === "again" ? onAgain : onHome}>
+          {kind === "again" ? "Play again" : "More ways to play"}
         </button>
-        {(kind === "training" || kind === "again") && (
+        {kind === "again" && (
           <button className="ghost" onClick={onHome}>
             Back to the start
           </button>

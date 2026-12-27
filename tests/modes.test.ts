@@ -5,7 +5,7 @@ import { goalCode, makeCode, readCode } from "../lib/game/challenge";
 import { buildEdit, editAt, finisher } from "../lib/game/edit";
 import { isCorrect } from "../lib/game/match";
 import { TUNES } from "../lib/game/music";
-import { OPTIONS, options, THEME_MIN, THEMES } from "../lib/game/quick";
+import { OPTIONS, options } from "../lib/game/quick";
 import { loadGoals } from "../lib/goals/load";
 
 const goals = loadGoals();
@@ -45,9 +45,6 @@ describe("four names", () => {
         expect(new Set(names).size).toBe(OPTIONS);
         expect(names.filter((n) => isCorrect(n, g.acceptedAnswers)), g.id).toEqual([g.scorer]);
       }
-  });
-  it("has goals for the main themes", () => {
-    for (const id of ["all", "world-cup", "champions", "solo"]) expect(goals.filter(THEMES.find((t) => t.id === id)!.test).length).toBeGreaterThanOrEqual(THEME_MIN);
   });
 });
 

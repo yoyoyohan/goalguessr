@@ -1,8 +1,8 @@
 import { bootsFor, type Outfit, readOutfit } from "./outfit";
 
 /** What a player has done outside the daily game. */
-export type Career = { extra: number; stoppage: number; golden: number; ball: string; trail: string; outfit?: Partial<Outfit> };
-export const NEW_CAREER: Career = { extra: 0, stoppage: 0, golden: 0, ball: "classic", trail: "sky" };
+export type Career = { extra: number; stoppage: number; golden: number; eye: number; next: number; ball: string; trail: string; outfit?: Partial<Outfit> };
+export const NEW_CAREER: Career = { extra: 0, stoppage: 0, golden: 0, eye: 0, next: 0, ball: "classic", trail: "sky" };
 
 /** How a ball is made. Each is a real way that match balls have been built. */
 export type Build = "strips" | "thirtytwo" | "twelve" | "eight" | "six";

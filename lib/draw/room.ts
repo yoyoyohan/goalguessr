@@ -27,8 +27,9 @@ const preview = () => (window as unknown as { claude?: Preview }).claude;
 /** Whether friends on other devices can join. On your own computer, other tabs can. */
 export const canPlayTogether = () => Boolean(preview()) || ["localhost", "127.0.0.1"].includes(location.hostname) || location.protocol === "file:";
 
-export async function openRoom(code: string): Promise<Room> {
-  const name = `draw-${code.toLowerCase()}`;
+/** `game` keeps drawing rooms and duels apart. */
+export async function openRoom(code: string, game: "draw" | "duel" = "draw"): Promise<Room> {
+  const name = `${game}-${code.toLowerCase()}`;
   const p = preview();
   if (p) return throughPreview(p, name);
   if (canPlayTogether()) return betweenTabs(name);

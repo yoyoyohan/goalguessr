@@ -146,3 +146,25 @@ export function saveName(name: string) {
     // Storage is blocked. It is asked for again next time.
   }
 }
+
+/** A theme being played or already played, by the theme's id. Each can only be played once. */
+export type Played = { ids: string[]; rounds: Round[]; misses?: number };
+const THEMES = "goal-game-themes";
+let themes: Record<string, Played> = {};
+export function loadThemes(): Record<string, Played> {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(THEMES) ?? "{}");
+    return saved && typeof saved === "object" ? (saved as Record<string, Played>) : themes;
+  } catch {
+    return themes;
+  }
+}
+export function saveTheme(id: string, played: Played): Record<string, Played> {
+  themes = { ...loadThemes(), [id]: played };
+  try {
+    localStorage.setItem(THEMES, JSON.stringify(themes));
+  } catch {
+    // Storage is blocked. The copy in memory still works.
+  }
+  return themes;
+}

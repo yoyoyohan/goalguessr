@@ -114,6 +114,41 @@ html:has(.retro), body:has(.retro) { margin: 0; background: #155c40; }
 .retro .chips button { background: var(--cream); color: var(--ink); border-radius: 10px; padding: 6px 14px; font-weight: 600; }
 .retro .chips button:hover { background: var(--gold); }
 .chips b { color: var(--brick); margin-left: 4px; }
+.once { font-size: 21px; }
+.themes { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); }
+.themes li { display: grid; gap: 6px; align-content: start; grid-template-rows: auto 1fr auto; background: var(--cream); color: var(--ink); border-radius: 14px; padding: 16px 18px 20px; border-top: 9px solid var(--gold); }
+.retro .themes h3 { font-size: 29px; line-height: 1.05; color: var(--brick); }
+.themes p { font-size: 19px; line-height: 1.25; }
+.themes div { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; }
+.themes b { font-size: 20px; white-space: nowrap; }
+.retro .themes .kick { min-height: 48px; font-size: 21px; padding-inline: 20px; }
+.retro .themes .ghost { min-height: 48px; font-size: 19px; color: var(--ink); }
+.themes .done { background: #ddd2b4; border-top-color: #a59e88; }
+@media (min-width: 640px) { .solo .mode:last-child:nth-child(odd) { grid-column: 1 / -1; grid-template-columns: 19% minmax(0, 1fr); } }
+.shooter { position: fixed; inset: 0; z-index: 30; background: #2f8a4b; overflow: hidden; }
+.spot { position: absolute; inset: 0; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.spot :is(canvas, svg) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.spot polyline { fill: none; stroke: var(--gold); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.spot circle { fill: none; stroke: var(--gold); stroke-width: 5; }
+.shooter .call { position: absolute; left: 16px; right: 16px; top: calc(18px + env(safe-area-inset-top, 0px)); display: grid; justify-items: center; gap: 4px; text-align: center; pointer-events: none; }
+.retro .shooter .call h2 { font-size: clamp(44px, 11vw, 84px); line-height: 1; color: var(--cream); text-shadow: 0 4px 0 var(--ink); }
+.shooter .call p { background: var(--ink); color: var(--cream); border-radius: 9px; padding: 4px 14px 6px; font-size: 20px; }
+.shooter .pass { position: absolute; left: 16px; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; pointer-events: none; }
+.shooter .pass button { pointer-events: auto; }
+.retro .shooter .ghost { background: var(--ink); color: var(--cream); }
+.worth { display: flex; align-items: baseline; gap: 8px; }
+.worth span { flex: 1; align-self: center; height: 18px; border-radius: 9px; background: #00000059; overflow: hidden; }
+.worth i { display: block; height: 100%; border-radius: 9px; background: var(--gold); }
+.worth b { font-size: 34px; line-height: 1; min-width: 1.2em; text-align: right; }
+.zones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; border: 7px solid #fffaf0; border-bottom: 0; background: #fffaf080; }
+.retro .zones button { min-height: clamp(58px, 10vh, 92px); border-radius: 0; background: var(--deep); }
+.retro .zones button:not(:disabled):hover { background: var(--gold); }
+.retro .zones .right { background: #58b368; }
+.retro .zones .wrong { background: var(--red); }
+.against { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 20px; }
+.against > span:not(.flip) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 22vw; }
+.fulltime .total small { color: #e6dab9; }
+.ready { place-items: center; text-align: center; }
 .fixtures { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); }
 .retro .fixtures button { display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center; width: 100%; text-align: left; padding: 6px 14px 6px 6px; background: #ffffff14; border-radius: 10px; font-weight: 600; }
 .retro .fixtures button:not(:disabled):hover { background: #ffffff29; }
@@ -451,6 +486,7 @@ html:has(.retro), body:has(.retro) { margin: 0; background: #155c40; }
 .codecard { display: grid; justify-items: center; gap: 6px; background: var(--cream); color: var(--ink); border-radius: 16px; padding: 14px 18px 20px; box-shadow: 0 7px 0 #8f8261; }
 .codecard strong { font: 400 clamp(64px, 20vw, 104px)/1 Shrikhand, "Cooper Black", Georgia, serif; letter-spacing: .06em; color: var(--brick); }
 .retro .codecard .ghost { color: var(--ink); }
+.codecard.long strong { font-size: clamp(52px, 15vw, 78px); }
 .codecard pre { margin: 6px 0 0; font: inherit; white-space: pre-wrap; user-select: all; }
 .lobby h2 small, .side h2 small { font: 600 18px/1.2 "Barlow Condensed", sans-serif; color: #d9cdb0; margin-left: 6px; }
 .squad { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-top: 12px; }

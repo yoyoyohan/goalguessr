@@ -26,11 +26,17 @@ type Props = {
   look?: Look;
   /** Called as the scorer hits the ball. */
   onStrike?: () => void;
+  /** How fast it plays to begin with. */
+  pace?: number;
+  /** Plays once without any buttons, and holds the last picture. */
+  bare?: boolean;
+  /** Told the time in the clip as it plays. */
+  onTime?: (t: number) => void;
   /** The player's own ball and line. */
   kit?: Kit3D;
 };
 
-export function GoalStage({ goal, names = false, simple = false, from = 0, until = goal.duration, look = "paper", onStrike, kit }: Props) {
+export function GoalStage({ goal, names = false, simple = false, from = 0, until = goal.duration, look = "paper", onStrike, pace = 1, bare = false, onTime, kit }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const canvas3d = useRef<HTMLCanvasElement>(null);
   const labels = useRef<HTMLCanvasElement>(null);
@@ -41,14 +47,16 @@ export function GoalStage({ goal, names = false, simple = false, from = 0, until
   const clock = useRef<HTMLOutputElement>(null);
   const time = useRef(from);
   const [playing, setPlaying] = useState(false);
-  const [speed, setSpeed] = useState(1);
+  const [speed, setSpeed] = useState(pace);
   const [reduced, setReduced] = useState(false);
   const [view, setView] = useState<View>("follow");
   const [ready, setReady] = useState(false);
   const flat = view === "sketch";
   const strike = useRef(onStrike);
+  const heard = useRef(onTime);
   useEffect(() => {
     strike.current = onStrike;
+    heard.current = onTime;
   });
 
   const compiled = useMemo(() => compileGoal(goal), [goal]);
@@ -78,17 +86,17 @@ export function GoalStage({ goal, names = false, simple = false, from = 0, until
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
     const apply = () => {
       setReduced(query.matches);
-      if (query.matches) setPlaying(false);
+      if (query.matches && !bare) setPlaying(false);
     };
     apply();
     query.addEventListener("change", apply);
     return () => query.removeEventListener("change", apply);
-  }, []);
+  }, [bare]);
 
   useEffect(() => {
     time.current = from;
-    setPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  }, [goal, from, until]);
+    setPlaying(bare || !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }, [goal, from, until, bare]);
 
   // The 3D code is only fetched when it is needed.
   useEffect(() => {
@@ -130,13 +138,19 @@ export function GoalStage({ goal, names = false, simple = false, from = 0, until
       const before = time.current;
       time.current += dt * (time.current < until ? speed : 1);
       if (before < goal.strikeTime && time.current >= goal.strikeTime) strike.current?.();
+      heard.current?.(Math.min(time.current, until));
+      if (bare && time.current >= until) {
+        time.current = until;
+        paint();
+        return setPlaying(false);
+      }
       if (time.current > until + LOOP_PAUSE) time.current = from;
       paint();
       id = requestAnimationFrame(tick);
     };
     id = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(id);
-  }, [playing, speed, paint, from, until, goal]);
+  }, [playing, speed, paint, from, until, goal, bare]);
 
   const seek = (t: number) => {
     time.current = Math.min(Math.max(t, 0), until);
@@ -203,7 +217,7 @@ export function GoalStage({ goal, names = false, simple = false, from = 0, until
           aria-label="Top-down sketch of the goal. Dark round players attack, red square players defend, the ball is blue."
         />
       </div>
-      {simple ? (
+      {bare ? null : simple ? (
         <div className="controls">
           <button className="main" onClick={toggle}>
             {playing ? "Pause" : "Play"}

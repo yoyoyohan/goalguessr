@@ -1,19 +1,20 @@
 "use client";
 
-import { type FormEvent, type PointerEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type PointerEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { GoalStage } from "@/components/GoalStage";
 import { GAME_NAME } from "@/config/game";
 import { BOARD_HEIGHT, type Mark, paintBoard, type Tool } from "@/lib/draw/board";
-import { canPlayTogether, openRoom } from "@/lib/draw/room";
-import { ARTIST_POINTS, CHOICES, cleanName, MOST_PEOPLE, newCode, readRoomCode, type State } from "@/lib/draw/rules";
+import { openRoom } from "@/lib/draw/room";
+import { ARTIST_POINTS, CHOICES, MOST_PEOPLE, type State } from "@/lib/draw/rules";
 import { Session, type View } from "@/lib/draw/session";
 import { sound } from "@/lib/game/sound";
 import { watchUrl } from "@/lib/goals/reference";
 import type { Goal } from "@/lib/goals/schema";
+import { Door } from "./Door";
 import { Icon } from "./icons";
 import { NameEntry } from "./NameEntry";
 import { Flip, ShareButton, site } from "./parts";
-import { loadName, saveName } from "./storage";
+import { saveName } from "./storage";
 
 type Props = {
   /** Goals the artist may be offered. Today's five stay out until they have been played. */
@@ -64,62 +65,8 @@ export function Draw({ pool, all, code: invited, night, quiet, onLeave, onMute }
 
   return (
     <div className={`retro sketching inside ${night ? "night" : ""}`}>
-      {table ? <Table {...table} all={all} night={night} quiet={quiet} onBack={back} onMute={onMute} /> : <Door invited={invited} busy={busy} trouble={trouble} onEnter={enter} onLeave={onLeave} />}
+      {table ? <Table {...table} all={all} night={night} quiet={quiet} onBack={back} onMute={onMute} /> : <Door title="Draw the goal" about={`One of you draws a famous goal. Everyone else races to name the scorer. For 2 to ${MOST_PEOPLE} friends.`} game="draw" invited={invited} busy={busy} trouble={trouble} onEnter={enter} onLeave={onLeave} />}
     </div>
-  );
-}
-
-function Door({ invited, busy, trouble, onEnter, onLeave }: { invited?: string; busy: boolean; trouble: string; onEnter: (name: string, code: string, create: boolean) => void; onLeave: () => void }) {
-  const [name, setName] = useState(loadName);
-  const [text, setText] = useState(invited ?? "");
-  const [wrong, setWrong] = useState("");
-  const go = (create: boolean) => (e: FormEvent | React.MouseEvent) => {
-    e.preventDefault();
-    const code = create ? newCode() : readRoomCode(text);
-    if (!cleanName(name)) return setWrong("Type your name first, so friends know who you are.");
-    if (!code) return setWrong("That code doesn't look right. It's four letters.");
-    setWrong("");
-    onEnter(cleanName(name), code, create);
-  };
-  return (
-    <main className="page door">
-      <button className="plain back-link" onClick={onLeave}>
-        Back
-      </button>
-      <h1>Draw the goal</h1>
-      <p className="lead">One of you draws a famous goal. Everyone else races to name the scorer. For 2 to {MOST_PEOPLE} friends.</p>
-      {canPlayTogether() ? (
-        <>
-          <label className="named">
-            Your name
-            <input value={name} maxLength={14} autoComplete="nickname" onChange={(e) => setName(e.target.value)} />
-          </label>
-          {(wrong || trouble) && (
-            <p className="sorry" role="alert">
-              <Icon name="help" /> {wrong || trouble}
-            </p>
-          )}
-          <div className="ways">
-            <section className={invited ? "second" : ""}>
-              <h2>Start a room</h2>
-              <p>You get a code to send to your friends.</p>
-              <button className="kick" disabled={busy} onClick={go(true)}>
-                {busy ? "Opening" : "Start a room"}
-              </button>
-            </section>
-            <form onSubmit={go(false)}>
-              <h2>Join a friend</h2>
-              <input aria-label="Room code" placeholder="Room code" autoComplete="off" autoCapitalize="characters" spellCheck={false} value={text} onChange={(e) => setText(e.target.value)} />
-              <button className="kick" disabled={busy}>
-                Join
-              </button>
-            </form>
-          </div>
-        </>
-      ) : (
-        <p className="lead">Drawing rooms aren&apos;t open here yet.</p>
-      )}
-    </main>
   );
 }
 
@@ -263,7 +210,7 @@ function Choice({ label, value, from, onPick }: { label: string; value: number; 
 }
 
 const SHIRTS = ["#d23f2c", "#2b3a68", "#e67a2c", "#3f8f9f", "#6b4327", "#24693a"];
-function Shirt({ name }: { name: string }) {
+export function Shirt({ name }: { name: string }) {
   let n = 0;
   for (const c of name) n += c.charCodeAt(0);
   return (

@@ -82,8 +82,8 @@ function Ball({ x, y, r, base = "#f8efd8", patch = "#1c1a17" }: { x: number; y: 
 const LINE = { stroke: "#1c1a17", strokeWidth: 4, strokeLinejoin: "round", strokeLinecap: "round" } as const;
 
 /** Programme covers for the other ways to play. */
-export function Cover({ id }: { id: "stoppage" | "golden" | "training" | "fixtures" | "friend" | "draw" }) {
-  const [sky, ray] = { stoppage: ["#d23f2c", "#b5301f"], golden: ["#2b3a68", "#35487f"], training: ["#e67a2c", "#d96b1e"], fixtures: ["#3f8f9f", "#2f7584"], friend: ["#f0b32f", "#e3a21d"], draw: ["#7fb58d", "#6ba57c"] }[id];
+export function Cover({ id }: { id: "stoppage" | "golden" | "eye" | "next" | "fixtures" | "friend" | "draw" }) {
+  const [sky, ray] = { stoppage: ["#d23f2c", "#b5301f"], golden: ["#2b3a68", "#35487f"], eye: ["#e67a2c", "#d96b1e"], next: ["#155c40", "#1d6b4b"], fixtures: ["#3f8f9f", "#2f7584"], friend: ["#f0b32f", "#e3a21d"], draw: ["#7fb58d", "#6ba57c"] }[id];
   return (
     <svg viewBox="0 0 200 130" aria-hidden="true">
       <rect x="-900" y="-200" width="2000" height="600" fill={sky} />
@@ -106,17 +106,22 @@ export function Cover({ id }: { id: "stoppage" | "golden" | "training" | "fixtur
           <Ball x={100} y={76} r={34} base="#f0b32f" patch="#6b430a" />
         </>
       )}
-      {id === "training" && (
+      {id === "eye" && (
         <g {...LINE}>
-          <path d="M-900 400V104H1100V400Z" fill="#155c40" stroke="none" />
-          {[[44, 1], [160, 0.86]].map(([x, k]) => (
-            <g key={x} transform={`translate(${x} 112) scale(${k})`}>
-              <path d="M-22 0L-5 -58H5L22 0Z" fill="#f8efd8" />
-              <path d="M-16 -20L-11 -37H11L16 -20Z" fill="#d23f2c" />
-              <path d="M-30 0H30" strokeWidth="8" />
-            </g>
-          ))}
-          <Ball x={102} y={86} r={25} />
+          <path d="M22 72Q100 -8 178 72Q100 152 22 72Z" fill="#f8efd8" />
+          <Ball x={100} y={72} r={33} />
+          <path d="M52 22L42 8M100 14V-2M148 22L158 8" fill="none" strokeWidth="7" />
+        </g>
+      )}
+      {id === "next" && (
+        <g {...LINE}>
+          <path d="M30 128V26H170V128" fill="none" stroke="#f8efd8" strokeWidth="8" />
+          <path d="M77 30V126M123 30V126M34 77H166" fill="none" stroke="#f8efd8" strokeWidth="3" strokeDasharray="7 8" />
+          <path d="M126 30H166V74H126Z" fill="#f0b32f" stroke="none" />
+          <text x="146" y="65" textAnchor="middle" fontSize="38" fontFamily="Shrikhand, Georgia, serif" fill="#1c1a17" stroke="none">
+            ?
+          </text>
+          <Ball x={74} y={102} r={21} />
         </g>
       )}
       {id === "fixtures" && (

@@ -2,17 +2,18 @@
 
 import { useState } from "react";
 import { GAME_NAME, PAST_MATCHDAYS_OPEN } from "@/config/game";
-import { readRoomCode } from "@/lib/draw/rules";
+import { CODE, readRoomCode } from "@/lib/draw/rules";
 import { type Kit, rankFor } from "@/lib/game/career";
 import { readCode } from "@/lib/game/challenge";
-import { THEME_MIN, THEMES } from "@/lib/game/quick";
+import type { OpenTheme } from "@/lib/game/bank";
 import { MAX_GUESSES, type Round, total } from "@/lib/game/score";
 import type { Goal } from "@/lib/goals/schema";
 import { Cover } from "./art";
 import { HomeScene } from "./HomeScene";
 import { Icon } from "./icons";
 import { Countdown, Dots, Flip } from "./parts";
-import { type Day, localDate } from "./storage";
+import type { FiveMode } from "./Five";
+import { type Day, localDate, type Played } from "./storage";
 import type { QuickMode } from "./Quick";
 
 export type Challenge = { goals: Goal[]; score: number };
@@ -21,13 +22,14 @@ export type Fixture = { number: number; date: string; done?: Day };
 type Props = {
   goals: Goal[];
   all: Goal[];
-  /** What the extra modes may use. */
-  pool: Goal[];
+  themes: OpenTheme<Goal>[];
+  /** Themes that have been started or finished. */
+  played: Record<string, Played>;
   rounds: Round[];
   matchday: number;
   streak: number;
   points: number;
-  best: Record<QuickMode, number>;
+  best: Record<QuickMode | FiveMode, number>;
   fixtures: Fixture[];
   night: boolean;
   kit: Kit;
@@ -38,9 +40,10 @@ type Props = {
   onAgain?: () => void;
   onDuel: () => void;
   /** With a code when a friend has sent one. */
+  onLive: (code?: string) => void;
   onDraw: (code?: string) => void;
-  onQuick: (mode: QuickMode) => void;
-  onTheme: (goals: Goal[], name: string) => void;
+  onQuick: (mode: QuickMode | FiveMode) => void;
+  onTheme: (t: OpenTheme<Goal>) => void;
   onFixture: (f: Fixture) => void;
   onChallenge: (c: Challenge) => void;
   onLocker: () => void;
@@ -50,10 +53,9 @@ type Props = {
 const nice = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 
 export function Home(p: Props) {
-  const [open, setOpen] = useState<"" | "training" | "fixtures">("");
+  const [open, setOpen] = useState(false);
   const rank = rankFor(p.points);
   const started = p.rounds.length > 0;
-  const flip = (which: typeof open) => () => setOpen(open === which ? "" : which);
 
   return (
     <main className="home">
@@ -80,7 +82,7 @@ export function Home(p: Props) {
               </button>
             )}
             <p className="friendly">
-              <button onClick={p.onDuel}>Duel a friend</button>
+              <button onClick={() => p.onLive()}>Duel a friend</button>
               <button onClick={() => p.onDraw()}>Draw the goal</button>
             </p>
           </div>
@@ -114,11 +116,16 @@ export function Home(p: Props) {
           <article className="mode duel">
             <Cover id="friend" />
             <div>
-              <h3>Duel</h3>
-              <p>Play five goals, then send them to a friend. Same goals, best score wins.</p>
+              <h3>
+                Duel <em>Now live</em>
+              </h3>
+              <p>You both see the same goal at the same time. First to name the scorer wins it.</p>
               <div className="go">
-                <button className="kick" onClick={p.onDuel}>
-                  Start a duel
+                <button className="kick" onClick={() => p.onLive()}>
+                  Play live
+                </button>
+                <button className="ghost" onClick={p.onDuel}>
+                  Send a duel
                 </button>
               </div>
             </div>
@@ -139,17 +146,25 @@ export function Home(p: Props) {
           </article>
         </div>
 
-        <Code goals={p.all} onChallenge={p.onChallenge} onDraw={p.onDraw} />
+        <Code goals={p.all} onChallenge={p.onChallenge} onLive={p.onLive} onDraw={p.onDraw} />
+
+        <h2>Themes</h2>
+        <p className="once">You get one go at each. After that it&apos;s gone for good.</p>
+        <ul className="themes">
+          {p.themes.map((t) => (
+            <ThemeCard key={t.id} theme={t} played={p.played[t.id]} onGo={() => p.onTheme(t)} />
+          ))}
+        </ul>
 
         <h2>Play on your own</h2>
         <div className="solo">
           <Mode id="stoppage" name="Stoppage time" about="Four names, one tap, 45 seconds." best={p.best.stoppage} onGo={() => p.onQuick("stoppage")} />
           <Mode id="golden" name="Golden goal" about="Keep going until your first miss." best={p.best.golden} onGo={() => p.onQuick("golden")} />
-          <Mode id="training" name="Training" about="Pick your kind of goal. No clock." action="Pick a session" open={open === "training"} onGo={flip("training")} />
-          <Mode id="fixtures" name="Past matchdays" about="Catch up on days you missed." action="Pick a day" locked={!PAST_MATCHDAYS_OPEN} open={open === "fixtures"} onGo={flip("fixtures")} />
+          <Mode id="eye" name="Quick eye" about="Slow motion. Name them early for more points." best={p.best.eye} onGo={() => p.onQuick("eye")} />
+          <Mode id="next" name="What happens next?" about="It stops before the shot. Where does it go?" best={p.best.next} onGo={() => p.onQuick("next")} />
+          <Mode id="fixtures" name="Past matchdays" about="Catch up on days you missed." action="Pick a day" locked={!PAST_MATCHDAYS_OPEN} open={open} onGo={() => setOpen(!open)} />
         </div>
-        {open === "training" && <Themes pool={p.pool} onTheme={p.onTheme} />}
-        {open === "fixtures" && <Fixtures list={p.fixtures} onFixture={p.onFixture} />}
+        {open && <Fixtures list={p.fixtures} onFixture={p.onFixture} />}
 
         <article className="mode dressing">
           <span className="outfit" aria-hidden="true">
@@ -189,7 +204,7 @@ export function Home(p: Props) {
   );
 }
 
-type ModeProps = { id: "stoppage" | "golden" | "training" | "fixtures"; name: string; about: string; best?: number; action?: string; open?: boolean; locked?: boolean; onGo: () => void };
+type ModeProps = { id: "stoppage" | "golden" | "eye" | "next" | "fixtures"; name: string; about: string; best?: number; action?: string; open?: boolean; locked?: boolean; onGo: () => void };
 
 function Mode({ id, name, about, best = 0, action = "Play", open, locked = false, onGo }: ModeProps) {
   return (
@@ -211,22 +226,21 @@ function Mode({ id, name, about, best = 0, action = "Play", open, locked = false
 /** Brings a panel into view when it opens, since on a phone it is below the fold. */
 const show = (el: HTMLElement | null) => el?.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 
-function Themes({ pool, onTheme }: { pool: Goal[]; onTheme: Props["onTheme"] }) {
-  const themes = THEMES.map((t) => ({ ...t, goals: pool.filter(t.test) })).filter((t) => t.goals.length >= THEME_MIN);
+function ThemeCard({ theme, played, onGo }: { theme: OpenTheme<Goal>; played?: Played; onGo: () => void }) {
+  const count = played?.ids.length ?? theme.set.length;
+  const done = played && played.rounds.length >= count;
+  const started = played && !done && (played.rounds.length > 0 || played.misses);
   return (
-    <section className="drawer" ref={show}>
-      <h3>Pick a session</h3>
-      <p>Up to five goals, full clues, no clock. Points count towards your rank.</p>
-      <ul className="chips">
-        {themes.map((t) => (
-          <li key={t.id}>
-            <button onClick={() => onTheme(t.goals, t.name)}>
-              {t.name} <b>{t.goals.length}</b>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <li className={done ? "done" : ""}>
+      <h3>{theme.name}</h3>
+      <p>{theme.about}</p>
+      <div>
+        <button className={done ? "ghost" : "kick"} aria-label={`${done ? "See your ticket for" : started ? "Carry on with" : "Play"} ${theme.name}`} onClick={onGo}>
+          {done ? "See your ticket" : started ? "Carry on" : "Play once"}
+        </button>
+        <b>{done ? `${total(played.rounds)}/${count * MAX_GUESSES}` : `${count} goals`}</b>
+      </div>
+    </li>
   );
 }
 
@@ -251,7 +265,7 @@ function Fixtures({ list, onFixture }: { list: Fixture[]; onFixture: Props["onFi
 }
 
 /** One box for everything a friend can send: a duel or a drawing room. */
-function Code({ goals, onChallenge, onDraw }: { goals: Goal[]; onChallenge: Props["onChallenge"]; onDraw: Props["onDraw"] }) {
+function Code({ goals, onChallenge, onLive, onDraw }: { goals: Goal[]; onChallenge: Props["onChallenge"]; onLive: Props["onLive"]; onDraw: Props["onDraw"] }) {
   const [text, setText] = useState("");
   const [wrong, setWrong] = useState(false);
   return (
@@ -260,8 +274,10 @@ function Code({ goals, onChallenge, onDraw }: { goals: Goal[]; onChallenge: Prop
       onSubmit={(e) => {
         e.preventDefault();
         const duel = readCode(text, goals);
+        const live = readRoomCode(text, CODE.duel);
         const room = readRoomCode(text);
         if (duel) onChallenge(duel);
+        else if (live) onLive(live);
         else if (room) onDraw(room);
         else setWrong(true);
       }}
