@@ -86,40 +86,23 @@ export function Clues({ clues, open, replaying, onReplay }: ClueProps) {
 
 const TAPE = ["#f0b32f", "#f8efd8", "#d23f2c", "#7fb58d"];
 
-/** The full-screen moment after a right answer. A first try gets more ticker tape. */
-export function GoalMoment({ round, onDone }: { round: Round; onDone: () => void }) {
-  const first = round.misses === 0;
-  useEffect(() => {
-    const id = setTimeout(onDone, first ? 3000 : 2300);
-    return () => clearTimeout(id);
-  }, [first, onDone]);
+/** Ticker tape falling from the stands. `after` is in seconds. */
+export function Tape({ count, after }: { count: number; after: number }) {
   return (
-    <button className={`moment ${first ? "big" : ""}`} onClick={onDone} aria-label="Goal! Tap to carry on">
-      <span className="sweep" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-        <i />
-      </span>
-      <span className="tape" aria-hidden="true">
-        {Array.from({ length: first ? 70 : 26 }, (_, i) => (
-          <i
-            key={i}
-            style={{
-              left: `${(i * 61.8) % 100}%`,
-              background: TAPE[i % TAPE.length],
-              animationDelay: `${0.35 + ((i * 37) % 100) / 90}s`,
-              animationDuration: `${1.5 + ((i * 53) % 100) / 80}s`,
-              rotate: `${(i * 47) % 180}deg`,
-            }}
-          />
-        ))}
-      </span>
-      <span className="shout">GOAL!</span>
-      <span className="won">
-        {first ? "First try" : "Got it"}, +{points(round)}
-      </span>
-    </button>
+    <span className="tape" aria-hidden="true">
+      {Array.from({ length: count }, (_, i) => (
+        <i
+          key={i}
+          style={{
+            left: `${(i * 61.8) % 100}%`,
+            background: TAPE[i % TAPE.length],
+            animationDelay: `${after + ((i * 37) % 100) / 90}s`,
+            animationDuration: `${1.5 + ((i * 53) % 100) / 80}s`,
+            rotate: `${(i * 47) % 180}deg`,
+          }}
+        />
+      ))}
+    </span>
   );
 }
 
@@ -145,5 +128,35 @@ export function Tilt({ children, className = "" }: { children: ReactNode; classN
         {children}
       </div>
     </div>
+  );
+}
+
+/** The real site's address. Inside a preview or on this computer a link would not open for anyone else. */
+export const site = () => (location.protocol === "https:" && !/claude/.test(location.hostname) ? location.origin : "");
+
+/** Copies text, or opens the phone's own share sheet. Shows the text itself if neither is allowed. */
+export function ShareButton({ text, label, className = "kick" }: { text: string; label: string; className?: string }) {
+  const [state, setState] = useState<"" | "copied" | "manual">("");
+  const share = async () => {
+    try {
+      if (navigator.share && window.matchMedia("(pointer: coarse)").matches) return await navigator.share({ text });
+    } catch (e) {
+      // Closing the share sheet is not a failure.
+      if (e instanceof DOMException && e.name === "AbortError") return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      setState("copied");
+    } catch {
+      setState("manual");
+    }
+  };
+  return (
+    <>
+      <button className={className} onClick={share}>
+        {state === "copied" ? "Copied" : label}
+      </button>
+      {state === "manual" && <pre>{text}</pre>}
+    </>
   );
 }

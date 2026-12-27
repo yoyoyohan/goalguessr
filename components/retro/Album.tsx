@@ -1,36 +1,21 @@
 "use client";
 
-import { useState } from "react";
-import { GoalStage } from "@/components/GoalStage";
 import type { Badge } from "@/lib/game/badges";
 import type { Goal } from "@/lib/goals/schema";
 import { BadgeArt, CardArt } from "./art";
 import { Tilt } from "./parts";
 import type { Sticker } from "./storage";
 
-type Props = { goals: Goal[]; stickers: Sticker[]; badges: Badge[]; night: boolean };
+type Props = { goals: Goal[]; stickers: Sticker[]; badges: Badge[]; onWatch: (g: Goal) => void };
 
 /** Every scorer the player has named, and the badges they have won. */
-export function Album({ goals, stickers, badges, night }: Props) {
-  const [watching, setWatching] = useState<Goal>();
+export function Album({ goals, stickers, badges, onWatch }: Props) {
   const got = new Map(stickers.map((s) => [s.id, s]));
   const count = goals.filter((g) => got.has(g.id)).length;
-  // Solved goals first, so a new album doesn't open on a wall of gaps.
   const slots = goals.map((goal, i) => ({ goal, number: i + 1, sticker: got.get(goal.id) }));
 
-  if (watching)
-    return (
-      <main className="page theatre">
-        <button className="ghost" onClick={() => setWatching(undefined)}>
-          Back to the album
-        </button>
-        <h1>{watching.scorer}</h1>
-        <p className="lead">
-          {watching.finalScore}. {watching.competition}, {watching.year}.
-        </p>
-        <GoalStage goal={watching} look={night ? "night" : "day"} names />
-      </main>
-    );
+  // Full-size stickers first and small numbers for the rest, so a new album is not a wall of gaps.
+  const [found, gaps] = [slots.filter((s) => s.sticker), slots.filter((s) => !s.sticker)];
 
   return (
     <main className="page album">
@@ -42,25 +27,24 @@ export function Album({ goals, stickers, badges, night }: Props) {
         <i style={{ width: `${(count / goals.length) * 100}%` }} />
       </div>
       <ul className="stickers">
-        {[...slots.filter((s) => s.sticker), ...slots.filter((s) => !s.sticker)].map(({ goal, number, sticker }) => (
+        {found.map(({ goal, number, sticker }) => (
           <li key={goal.id}>
-            {sticker ? (
-              <Tilt>
-                <button className={`sticker ${sticker.misses ? "" : "foil"}`} onClick={() => { setWatching(goal); window.scrollTo(0, 0); }}>
-                  <CardArt solved variant={number} />
-                  <strong>{goal.scorer}</strong>
-                  <small>
-                    {goal.year}, {sticker.misses ? `guess ${sticker.misses + 1}` : "first try"}
-                  </small>
-                </button>
-              </Tilt>
-            ) : (
-              <div className="sticker gap">
-                <b>{number}</b>
-                <small>Not found yet</small>
-              </div>
-            )}
+            <Tilt>
+              <button className={`sticker ${sticker!.misses ? "" : "foil"}`} onClick={() => onWatch(goal)}>
+                <CardArt solved variant={number} />
+                <strong>{goal.scorer}</strong>
+                <small>
+                  {goal.year}, {sticker!.misses ? `guess ${sticker!.misses + 1}` : "first try"}
+                </small>
+              </button>
+            </Tilt>
           </li>
+        ))}
+      </ul>
+      {gaps.length > 0 && <h2>Still to find</h2>}
+      <ul className="gaps">
+        {gaps.map(({ number }) => (
+          <li key={number}>{number}</li>
         ))}
       </ul>
       <h2>Trophy cabinet</h2>

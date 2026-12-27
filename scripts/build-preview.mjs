@@ -1,6 +1,6 @@
 // Packs the movement test, the retro design preview and the goal editor into one HTML file each.
 import { build } from "esbuild";
-import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const PAGES = [
   {
@@ -13,7 +13,7 @@ const PAGES = [
     entry: "scripts/retro-entry.tsx",
     out: "preview/retro.html",
     title: "Retro matchday preview",
-    about: "A playable preview of a daily guess-the-goal soccer game with a seventies matchday look: a 3D stadium with a moving crowd, day or floodlit, a flip scoreboard, clue cards that turn over, a sticker album, a trophy cabinet and a ticket stub for the result. Watch an animated 3D goal, type who scored it, and collect points.",
+    about: "A playable preview of a daily guess-the-goal soccer game with a seventies matchday look and a 3D stadium. Watch an animated goal, name the scorer, and get a slow-motion highlight replay cut to music. Also has a timed mode, a one-miss mode, training by theme, past matchdays, friend challenges, ranks with unlockable balls, a sticker album, trophies and stats.",
   },
   {
     entry: "scripts/editor-entry.tsx",
@@ -38,6 +38,17 @@ const allGoals = {
   },
 };
 
+/** Puts the songs inside the page, because a single file has no folder to fetch them from. */
+const songsInside = {
+  name: "songs-inside",
+  setup(b) {
+    b.onLoad({ filter: /config\/songs\.ts$/ }, ({ path }) => ({
+      contents: readFileSync(path, "utf8").replace(/"\/(music\/[^"]+)"/g, (_, file) => `"data:audio/mpeg;base64,${readFileSync(`public/${file}`).toString("base64")}"`),
+      loader: "ts",
+    }));
+  },
+};
+
 mkdirSync("preview", { recursive: true });
 await Promise.all(PAGES.map(pack));
 
@@ -49,7 +60,7 @@ async function pack({ entry, out, title, about }) {
     write: false,
     outdir: "preview",
     jsx: "automatic",
-    plugins: [allGoals],
+    plugins: [allGoals, songsInside],
     define: { "process.env.NODE_ENV": '"production"' },
     loader: { ".woff2": "dataurl", ".woff": "empty" },
   });
