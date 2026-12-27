@@ -1,6 +1,6 @@
 # GOAL GAME
 
-A daily "guess the goal" soccer game. So far it has the animation engine, the movement checks, the draft goals, a preview of the game screens and the goal editor.
+A daily "guess the goal" soccer game. So far it has the animation engine, the movement checks, the draft goals, a preview of the game screens (3D stadium, clues, sticker album, trophies and sound) and the goal editor.
 
 ## Run it on your computer
 
@@ -44,7 +44,7 @@ The editor is switched off on the live site.
 | Place | What it holds |
 | --- | --- |
 | `config/game.ts` | The game's name |
-| `goals/` | One JSON file per goal |
+| `goals/` | One JSON file per goal. A new file appears in the test page, the preview and the editor by itself |
 | `goals/archive/` | Older drafts, kept for comparison. The game never reads them |
 | `lib/engine/` | The one engine that plays every goal, and the movement checks |
 | `lib/goals/schema.ts` | The goal file format |
