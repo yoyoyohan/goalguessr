@@ -8,6 +8,7 @@ export const THEMES: Theme[] = [
   { id: "european-nights", name: "European nights", about: "Goals that decided Champions League finals", goals: ["ramos-2014", "drogba-2012", "vinicius-2024", "bale-2018", "coman-2020"] },
   { id: "upside-down", name: "Upside down", about: "Overhead kicks and scissor kicks", goals: ["garnacho-2023", "richarlison-2022", "shaqiri-2016", "can-2017", "berbatov-2010"] },
   { id: "south-africa-2010", name: "Summer in South Africa", about: "World Cup 2010, vuvuzelas and all", goals: ["tshabalala-2010", "tevez-2010", "ozil-2010", "quagliarella-2010", "villa-2010"] },
+  { id: "brazil-2014", name: "Summer in Brazil", about: "The best hits of World Cup 2014", goals: ["robben-2014", "dempsey-2014", "schurrle-2014", "shaqiri-2014", "jones-2014"] },
   { id: "russia-2018", name: "Summer in Russia", about: "The best hits of World Cup 2018", goals: ["pavard-2018", "quaresma-2018", "nacho-2018", "di-maria-2018", "cheryshev-2018"] },
   { id: "germany-2024", name: "Summer in Germany", about: "Moments from Euro 2024", goals: ["watkins-2024", "merino-2024", "guler-2024", "palmer-2024"] },
   { id: "clasico", name: "El Clásico", about: "Real Madrid against Barcelona", goals: ["messi-2011", "bellingham-2023", "bale-2014", "messi-2017"] },
