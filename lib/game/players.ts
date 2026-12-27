@@ -199,6 +199,7 @@ export const PLAYERS: string[] = [
   "Gilberto Silva",
   "Giorgio Chiellini",
   "Giorgos Karagounis",
+  "Giovanni van Bronckhorst",
   "Glenn Hoddle",
   "Gonzalo Higuaín",
   "Granit Xhaka",
