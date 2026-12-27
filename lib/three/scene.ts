@@ -106,17 +106,18 @@ export function createScene(canvas: HTMLCanvasElement, labels: HTMLCanvasElement
 
     const heads: V3[] = [];
     parts.begin();
+    const close = Boolean(options.shot && options.follow);
+    const hero = close ? goal.players.find((p) => p.data.id === scorerId)?.position(t) : undefined;
     for (const { player, pose } of figures) {
       const j = pose(t);
       heads.push(j.head);
       // Nobody stands between the camera and the celebration.
       if (off.tilt < -0.02 && player.data.side === "defend" && camera.position.distanceTo(point.set(...j.pelvis)) < distance * 0.8) continue;
-      // Close cameras look past anyone standing in front of them. The scorer always stays.
-      if (options.shot && options.follow && player.data.id !== scorerId && camera.position.distanceTo(point.set(...j.pelvis)) < 3.4) continue;
+      if (close && hero && player.data.id !== scorerId && inTheWay(camera.position, point.set(...j.pelvis), hero)) continue;
       dress(parts, j, player.data.side, player.data.role === "keeper", player.data.key || !paper);
     }
     parts.end();
-    ball(t, Boolean(options.shot && options.follow));
+    ball(t, close);
     trail(t, 1 - 0.85 * after(t), options.reducedMotion ? 0 : (options.glow ?? 0));
     net(t, options.reducedMotion);
     renderer.render(scene, camera);
@@ -156,6 +157,19 @@ export function createScene(canvas: HTMLCanvasElement, labels: HTMLCanvasElement
   }
 
   return { draw, dispose, follow: followAngle(goal) };
+}
+
+/** Close cameras look past anyone right in front of the lens, or standing between it and the scorer. */
+function inTheWay(eye: THREE.Vector3, body: THREE.Vector3, hero: { x: number; y: number }) {
+  // From behind the net, everyone belongs in the picture, the keeper most of all.
+  if (eye.z < 0) return false;
+  const [bx, bz] = [body.x - eye.x, body.z - eye.z];
+  const [hx, hz] = [hero.x - eye.x, hero.y - eye.z];
+  const near = Math.hypot(bx, bz);
+  const far = Math.hypot(hx, hz) || 1;
+  if (near < 3.4) return true;
+  const along = (bx * hx + bz * hz) / far;
+  return near < 9 && along > 0 && along < far - 0.35 && Math.abs(bx * hz - bz * hx) / far < 0.9;
 }
 
 /** The pitch markings, and the squared notebook paper under them unless there is a stadium. */
