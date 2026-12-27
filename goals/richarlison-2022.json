@@ -64,10 +64,10 @@
       ],
       "events": [
         {
-          "t": 2.25,
+          "t": 2.08,
           "type": "bicycle",
           "towards": [35, 0],
-          "duration": 1.2
+          "duration": 2.2
         },
         { "t": 5.1, "type": "fist", "duration": 2 },
         { "t": 8.7, "type": "knee-slide", "duration": 1.4 },
@@ -289,8 +289,7 @@
       "player": "vini",
       "touches": [
         { "t": 0.0, "x": 12.0, "y": 14.2 },
-        { "t": 0.35, "x": 13.6, "y": 13.2 },
-        { "t": 0.65, "x": 15.4, "y": 12.2 }
+        { "t": 0.35, "x": 13.6, "y": 13.2 }
       ]
     },
     {

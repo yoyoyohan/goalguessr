@@ -65,8 +65,12 @@
         { "t": 9.3, "x": 7, "y": 4.6 }
       ],
       "events": [
-        { "t": 3.05, "type": "bicycle", "duration": 0.55 },
-        { "t": 3.6, "type": "fall", "duration": 1.1 },
+        {
+          "t": 2.83,
+          "type": "bicycle",
+          "towards": [36, 0],
+          "duration": 2.2
+        },
         { "t": 7.9, "type": "arms-wide", "duration": 1.6 },
         {
           "t": 9.6,
