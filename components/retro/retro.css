@@ -68,6 +68,7 @@ html:has(.retro), body:has(.retro) { margin: 0; background: #155c40; }
 .home h1 { font-size: clamp(60px, 19vw, 128px); line-height: .84; letter-spacing: -.01em; max-width: 5em; padding: 0 .16em .14em 0; rotate: y -13deg; transform-origin: 0 50%;
   text-shadow: .012em .012em 0 var(--red), .024em .024em 0 var(--red), .036em .036em 0 var(--red), .048em .048em 0 #a92c1c, .06em .06em 0 #a92c1c, .072em .072em 0 #8c2316, .084em .084em 0 #8c2316, .096em .096em 0 #6f1a10, .108em .108em 0 #6f1a10, .15em .16em .1em #00000073; }
 .intro > p { font-size: clamp(17px, 4.9vw, 21px); line-height: 1.2; font-weight: 600; background: var(--deep); padding: 4px 12px 6px; border-radius: 8px; }
+.retro .intro .again { min-width: 210px; background: var(--deep); }
 .intro .kick { min-width: 210px; min-height: 66px; font-size: 29px; margin-top: auto; }
 .intro .board { max-width: 100%; margin: 4px 0; }
 .intro .dots { background: var(--deep); padding: 8px 10px; border-radius: 24px; }

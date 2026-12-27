@@ -10,7 +10,7 @@ import { Countdown, Dots, outcome, ShareButton } from "./parts";
 import { Trophy } from "./Spinner";
 
 export type Ended = {
-  kind: "daily" | "late" | "training" | "challenge";
+  kind: "daily" | "late" | "training" | "challenge" | /** Today's five once more, for testing. It counts for nothing. */ "again";
   title: string;
   /** Matchday number, when it was a day's game. */
   number?: number;
@@ -72,10 +72,10 @@ export function Results({ kind, title, number, goals, rounds, target, streak, ca
       <div className="actions">
         {number !== undefined && <ShareButton label="Share result" text={shareText(GAME_NAME, number, rounds, url).trim()} />}
         {dare && <ShareButton label="Challenge a friend" text={dare} className={number === undefined ? "kick" : "ghost"} />}
-        <button className="ghost" onClick={kind === "training" ? onAgain : onHome}>
-          {kind === "training" ? "Train again" : "More ways to play"}
+        <button className="ghost" onClick={kind === "training" || kind === "again" ? onAgain : onHome}>
+          {kind === "training" ? "Train again" : kind === "again" ? "Play again" : "More ways to play"}
         </button>
-        {kind === "training" && (
+        {(kind === "training" || kind === "again") && (
           <button className="ghost" onClick={onHome}>
             Back to the start
           </button>

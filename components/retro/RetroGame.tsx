@@ -41,7 +41,7 @@ type Game = ({ type: "match" } & Omit<Ended, "rounds"> & { date?: string }) | { 
 /**
  * `goals` is every goal in the album. Each day's five are dealt from it.
  * `clips` plays the official video inside the page. Some places the preview is shown do not allow that, so there it is a link.
- * `tryout` lets you load your own song files for the replays. Never switch it on for the live site.
+ * `tryout` lets you load your own song files for the replays and play today's five again. Never switch it on for the live site.
  */
 export function RetroGame({ goals: all, clips = true, tryout = false }: { goals: Goal[]; clips?: boolean; tryout?: boolean }) {
   const [page, setPage] = useState<Page>("play");
@@ -115,6 +115,7 @@ export function RetroGame({ goals: all, clips = true, tryout = false }: { goals:
     window.scrollTo(0, 0);
   };
   const daily = { type: "match", kind: "daily", title: `Matchday ${matchday(date)}`, number: matchday(date), goals, date } satisfies Game;
+  const again = () => start({ type: "match", kind: "again", title: `Matchday ${matchday(date)} again`, goals });
   const train = (from: Goal[], title: string) => start({ type: "match", kind: "training", title, goals: shuffled(from).slice(0, GOALS_A_DAY).sort((a, b) => a.difficulty - b.difficulty), from });
   const challenge = (c: Challenge) => {
     setDared(undefined);
@@ -189,7 +190,7 @@ export function RetroGame({ goals: all, clips = true, tryout = false }: { goals:
             if (next.length === five.length) setDays(saveDay({ date: on!, ids, rounds: next }));
           } else if (kind === "late") {
             if (next.length === five.length) setDays(saveDay({ date: on!, ids, rounds: next, late: true }));
-          } else change({ extra: career.extra + points(latest) });
+          } else if (kind !== "again") change({ extra: career.extra + points(latest) });
         }}
         onFinish={(next) => {
           setEnded({ ...game, rounds: next });
@@ -264,7 +265,7 @@ export function RetroGame({ goals: all, clips = true, tryout = false }: { goals:
           career={earned}
           onWatch={watch}
           onHome={() => go("play")}
-          onAgain={() => train(ended.from ?? pool, ended.title)}
+          onAgain={() => (ended.kind === "again" ? again() : train(ended.from ?? pool, ended.title))}
         />
       ) : (
         <Home
@@ -284,6 +285,7 @@ export function RetroGame({ goals: all, clips = true, tryout = false }: { goals:
             setEnded({ ...daily, rounds });
             go("ticket");
           }}
+          onAgain={tryout ? again : undefined}
           onQuick={(mode) => start({ type: "quick", mode })}
           onTheme={train}
           onFixture={(f) => start({ type: "match", kind: "late", title: `Matchday ${f.number}`, number: f.number, goals: goalsFor(all, f.date), date: f.date })}

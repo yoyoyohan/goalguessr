@@ -32,6 +32,8 @@ type Props = {
   finished: boolean;
   onPlay: () => void;
   onTicket: () => void;
+  /** Only in the preview. */
+  onAgain?: () => void;
   onQuick: (mode: QuickMode) => void;
   onTheme: (goals: Goal[], name: string) => void;
   onFixture: (f: Fixture) => void;
@@ -56,9 +58,16 @@ export function Home(p: Props) {
           <h1>{GAME_NAME}</h1>
           <p>Five famous goals, redrawn. Who scored them?</p>
           {p.finished ? (
-            <button className="kick" onClick={p.onTicket}>
-              See today&apos;s ticket
-            </button>
+            <>
+              <button className="kick" onClick={p.onTicket}>
+                See today&apos;s ticket
+              </button>
+              {p.onAgain && (
+                <button className="ghost again" onClick={p.onAgain}>
+                  Play again
+                </button>
+              )}
+            </>
           ) : (
             <button className="kick" onClick={p.onPlay}>
               {started ? `Carry on with goal ${p.rounds.length + 1}` : "Kick off"}
