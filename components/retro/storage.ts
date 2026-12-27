@@ -1,6 +1,8 @@
+import { type Career, NEW_CAREER } from "@/lib/game/career";
 import type { Round } from "@/lib/game/score";
 
-export type Day = { date: string; rounds: Round[] };
+/** `ids` are the goals that were played. `late` marks a past day that was caught up on, which does not count towards the streak. */
+export type Day = { date: string; rounds: Round[]; ids?: string[]; late?: boolean; /** Wrong guesses so far on the goal being played now. */ misses?: number };
 const KEY = "goal-game-days";
 /** Used when the browser blocks storage. It lasts until the page is closed. */
 let memory: Day[] = [];
@@ -35,7 +37,7 @@ export function localDate(back = 0): string {
 
 /** Days in a row, ending today or yesterday. */
 export function streak(days: Day[]): number {
-  const played = new Set(days.map((d) => d.date));
+  const played = new Set(days.filter((d) => !d.late).map((d) => d.date));
   let n = 0;
   const start = played.has(localDate()) ? 0 : 1;
   while (played.has(localDate(start + n))) n++;
@@ -71,21 +73,43 @@ export function saveSticker(sticker: Sticker): Sticker[] {
 const TODAY = "goal-game-today";
 
 /** Goals already played today, so closing the page doesn't lose them. */
-export function loadProgress(): Round[] {
+export function loadProgress(): Day | undefined {
   try {
     const saved = JSON.parse(localStorage.getItem(TODAY) ?? "null") as Day | null;
-    return saved?.date === localDate() && Array.isArray(saved.rounds) ? saved.rounds : [];
+    return saved?.date === localDate() && Array.isArray(saved.rounds) ? saved : undefined;
   } catch {
-    return [];
+    return undefined;
   }
 }
 
-export function saveProgress(rounds: Round[]) {
+export function saveProgress(day: Day) {
   try {
-    localStorage.setItem(TODAY, JSON.stringify({ date: localDate(), rounds }));
+    localStorage.setItem(TODAY, JSON.stringify(day));
   } catch {
     // Storage is blocked. The page keeps today's goals until it closes.
   }
+}
+
+const CAREER = "goal-game-career";
+let career = NEW_CAREER;
+
+export function loadCareer(): Career {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CAREER) ?? "null") as Partial<Career> | null;
+    return saved && typeof saved === "object" ? { ...NEW_CAREER, ...saved } : career;
+  } catch {
+    return career;
+  }
+}
+
+export function saveCareer(next: Career): Career {
+  career = next;
+  try {
+    localStorage.setItem(CAREER, JSON.stringify(next));
+  } catch {
+    // Storage is blocked. The copy in memory still works.
+  }
+  return next;
 }
 
 const TIME = "goal-game-time";

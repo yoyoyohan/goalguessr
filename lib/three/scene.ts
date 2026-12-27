@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { RATE, type CompiledGoal } from "../engine/compile";
 import { PITCH } from "../engine/pitch";
+import { finisher } from "../game/edit";
 import { pitchStrokes, type Pt } from "../engine/pitch-lines";
 import { drawName, INK, type Box } from "../engine/render";
 import { createFraming, followAngle, type Angle } from "./framing";
@@ -25,10 +26,12 @@ export type Scene3D = ReturnType<typeof createScene>;
 
 /** Where to stand and what to look at, in metres: [across, up, along]. */
 export type Shot = { eye: V3; look: V3; lens: number };
-export type DrawOptions3D = { names?: boolean; reducedMotion?: boolean; follow?: boolean; shot?: Shot; seconds?: number };
+/** The ball and the line it leaves, when the player has picked their own. */
+export type Kit3D = { ball: { base: string; patch: string }; trail: string };
+export type DrawOptions3D = { names?: boolean; reducedMotion?: boolean; follow?: boolean; shot?: Shot; seconds?: number; /** 0 to 1. Lights up the ball's line. */ glow?: number };
 
 /** Draws a compiled goal in 3D. It reads the same data as the flat sketch and adds nothing to it. */
-export function createScene(canvas: HTMLCanvasElement, labels: HTMLCanvasElement | null, goal: CompiledGoal, look: Look = "paper") {
+export function createScene(canvas: HTMLCanvasElement, labels: HTMLCanvasElement | null, goal: CompiledGoal, look: Look = "paper", kit?: Kit3D) {
   const paper = look === "paper";
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
@@ -51,11 +54,12 @@ export function createScene(canvas: HTMLCanvasElement, labels: HTMLCanvasElement
   const stadium = look === "paper" ? undefined : createStadium(scene, look, sharpness);
   scene.add(createGround(sharpness, paper));
   const net = createGoalFrame(scene, goal, paper);
-  const trail = createTrail(scene, goal, paper ? INK.ball : "#a9e2ff");
-  const ball = createBall(scene, goal);
+  const trail = createTrail(scene, goal, kit?.trail ?? (paper ? INK.ball : "#a9e2ff"));
+  const ball = createBall(scene, goal, kit?.ball);
   const figures = goal.players.map((p) => ({ player: p, pose: createFigure(goal, p) }));
   const parts = createParts(scene, figures.length);
 
+  const scorerId = finisher(goal.goal);
   const { framing, swing, after } = createFraming(goal);
   const target = new THREE.Vector3();
   const point = new THREE.Vector3();
@@ -107,11 +111,13 @@ export function createScene(canvas: HTMLCanvasElement, labels: HTMLCanvasElement
       heads.push(j.head);
       // Nobody stands between the camera and the celebration.
       if (off.tilt < -0.02 && player.data.side === "defend" && camera.position.distanceTo(point.set(...j.pelvis)) < distance * 0.8) continue;
+      // Close cameras look past anyone standing in front of them. The scorer always stays.
+      if (options.shot && options.follow && player.data.id !== scorerId && camera.position.distanceTo(point.set(...j.pelvis)) < 3.4) continue;
       dress(parts, j, player.data.side, player.data.role === "keeper", player.data.key || !paper);
     }
     parts.end();
-    ball(t);
-    trail(t, 1 - 0.85 * after(t));
+    ball(t, Boolean(options.shot && options.follow));
+    trail(t, 1 - 0.85 * after(t), options.reducedMotion ? 0 : (options.glow ?? 0));
     net(t, options.reducedMotion);
     renderer.render(scene, camera);
 
@@ -289,8 +295,8 @@ function createGoalFrame(scene: THREE.Scene, goal: CompiledGoal, paper: boolean)
   };
 }
 
-function createBall(scene: THREE.Scene, goal: CompiledGoal) {
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(BALL_RADIUS, 28, 20), new THREE.MeshLambertMaterial({ map: ballTexture() }));
+function createBall(scene: THREE.Scene, goal: CompiledGoal, colours?: Kit3D["ball"]) {
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(BALL_RADIUS, 28, 20), new THREE.MeshLambertMaterial({ map: ballTexture(colours) }));
   mesh.castShadow = true;
   const edge = new THREE.Mesh(mesh.geometry, outlineMaterial(0.035));
   // Seen faintly through a player who is in the way, so the ball is never lost.
@@ -318,8 +324,9 @@ function createBall(scene: THREE.Scene, goal: CompiledGoal) {
     spin.push(q);
   }
 
-  return (t: number) => {
+  return (t: number, close: boolean) => {
     const b = goal.ball(t);
+    ghost.visible = !close;
     mesh.position.set(b.x, b.z + BALL_RADIUS, b.y);
     mesh.quaternion.copy(spin[Math.min(Math.max(Math.round(t * RATE), 0), count - 1)]);
     edge.position.copy(mesh.position);
@@ -329,8 +336,10 @@ function createBall(scene: THREE.Scene, goal: CompiledGoal) {
   };
 }
 
-/** White ball with twelve dark patches. */
-function ballTexture() {
+/** A ball with twelve patches. White and dark unless the player picked another. */
+export function ballTexture({ base, patch }: Kit3D["ball"] = { base: "#ffffff", patch: "#1d2230" }) {
+  const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const [light, dim] = [[...rgb(base), 255], [...rgb(patch), 255]];
   const [w, h] = [512, 256];
   const c = document.createElement("canvas");
   [c.width, c.height] = [w, h];
@@ -344,7 +353,7 @@ function ballTexture() {
       const [phi, theta] = [(x / w) * Math.PI * 2, (y / h) * Math.PI];
       p.set(-Math.cos(phi) * Math.sin(theta), Math.cos(theta), Math.sin(phi) * Math.sin(theta));
       const dark = centres.some((v) => v.dot(p) > 0.93);
-      image.data.set(dark ? [29, 34, 48, 255] : [255, 255, 255, 255], (y * w + x) * 4);
+      image.data.set(dark ? dim : light, (y * w + x) * 4);
     }
   ctx.putImageData(image, 0, 0);
   const map = new THREE.CanvasTexture(c);
@@ -396,10 +405,14 @@ function createTrail(scene: THREE.Scene, goal: CompiledGoal, colour: string) {
   dots.forEach((d, i) => small.setMatrixAt(i, m.makeScale(d.big ? 0.17 : 0.06, 1, d.big ? 0.17 : 0.06).setPosition(d.x, d.big ? 0.036 : 0.034, d.y)));
   scene.add(small);
 
+  // A wide soft copy of the shot, seen only when the line lights up.
+  const halo = lines.length ? new THREE.Mesh(new THREE.TubeGeometry((lines[lines.length - 1].mesh.geometry as THREE.TubeGeometry).parameters.path, 60, 0.24, 6), new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })) : undefined;
+  if (halo) scene.add(halo);
+
   const strength = (small.material as THREE.MeshBasicMaterial).opacity;
 
   /** `ink` fades the lines out of the way once the celebration starts. */
-  return (t: number, ink: number) => {
+  return (t: number, ink: number, glow = 0) => {
     (small.material as THREE.MeshBasicMaterial).opacity = strength * ink;
     let n = 0;
     while (n < dots.length && dots[n].t <= t) n++;
@@ -412,6 +425,10 @@ function createTrail(scene: THREE.Scene, goal: CompiledGoal, colour: string) {
       const b = goal.ball(Math.min(t, l.to - 1e-4));
       l.mesh.geometry.setDrawRange(0, u >= 1 ? Infinity : tubeCount(l.mesh, b.x, b.y, l.samples) * l.perSample);
     }
+    if (!halo) return;
+    halo.visible = glow > 0;
+    (halo.material as THREE.MeshBasicMaterial).opacity = 0.5 * glow;
+    halo.geometry.setDrawRange(0, lines[lines.length - 1].mesh.visible ? lines[lines.length - 1].mesh.geometry.drawRange.count : 0);
   };
 }
 

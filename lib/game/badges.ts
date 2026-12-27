@@ -4,7 +4,7 @@ export type Badge = { id: string; name: string; how: string; won: boolean };
 type Played = { rounds: Round[] };
 
 /** Worked out from the saved days every time, so nothing extra has to be stored. */
-export function badges(days: Played[], stickers: number, streak: number): Badge[] {
+export function badges(days: Played[], stickers: number, streak: number, best: { stoppage: number; golden: number } = { stoppage: 0, golden: 0 }): Badge[] {
   const all = days.flatMap((d) => d.rounds);
   const firsts = all.filter((r) => r.solved && !r.misses).length;
   return [
@@ -16,5 +16,7 @@ export function badges(days: Played[], stickers: number, streak: number): Badge[
     { id: "form", name: "In form", how: "Play three days in a row", won: streak >= 3 },
     { id: "ten", name: "Collector", how: "Put ten stickers in the album", won: stickers >= 10 },
     { id: "perfect", name: "Perfect day", how: "Score full marks", won: days.some((d) => d.rounds.length > 0 && total(d.rounds) === d.rounds.length * MAX_GUESSES) },
+    { id: "clock", name: "Time added on", how: "Name eight in Stoppage time", won: best.stoppage >= 8 },
+    { id: "nerve", name: "Nerves of steel", how: "Seven in a row in Golden goal", won: best.golden >= 7 },
   ];
 }

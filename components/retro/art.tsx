@@ -12,7 +12,7 @@ export function CardArt({ solved, variant = 0 }: { solved: boolean; variant?: nu
   const [shirt, sky, ray] = PRINTS[variant % PRINTS.length];
   const rays = Array.from({ length: 12 }, (_, i) => {
     const [a, b] = [(i / 12) * Math.PI * 2, ((i + 0.5) / 12) * Math.PI * 2];
-    return `M60 74L${60 + Math.cos(a) * 150} ${74 + Math.sin(a) * 150}L${60 + Math.cos(b) * 150} ${74 + Math.sin(b) * 150}Z`;
+    return `M60 74L${(60 + Math.cos(a) * 150).toFixed(1)} ${(74 + Math.sin(a) * 150).toFixed(1)}L${(60 + Math.cos(b) * 150).toFixed(1)} ${(74 + Math.sin(b) * 150).toFixed(1)}Z`;
   }).join("");
   return (
     <svg viewBox="0 0 120 140" className="art" aria-hidden="true">
@@ -40,6 +40,8 @@ const EMBLEMS: Record<string, string> = {
   hat: "M28 62H72M36 62V36H64V62M36 54H64",
   form: "M28 66L42 50L52 58L72 34M60 34H72V46",
   ten: "M34 32H58V62H34ZM42 32V26H68V56H58",
+  clock: "M50 34A18 18 0 1 0 50 70A18 18 0 1 0 50 34M50 42V52H58M44 27H56M50 27V34",
+  nerve: "M54 26L36 54H49L45 74L64 45H51Z",
   perfect: "M50 28L56.5 43L73 44.5L60.5 55L64.5 71L50 62L35.5 71L39.5 55L27 44.5L43.5 43Z",
 };
 
@@ -54,6 +56,93 @@ export function BadgeArt({ id, won }: { id: string; won: boolean }) {
       <path d={`M${points}Z`} fill={won ? "#f0b32f" : "#0c3a29"} stroke={won ? "#8a5a10" : "#ffffff40"} strokeWidth="2.5" strokeLinejoin="round" />
       <circle cx="50" cy="50" r="33" fill={won ? "#d23f2c" : "none"} stroke={won ? "#f8efd8" : "#ffffff40"} strokeWidth="3" />
       <path d={EMBLEMS[id]} fill="none" stroke={won ? "#f8efd8" : "#ffffff59"} strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+const burst = (x: number, y: number, n = 14) =>
+  Array.from({ length: n }, (_, i) => {
+    const [a, b] = [(i / n) * Math.PI * 2, ((i + 0.5) / n) * Math.PI * 2];
+    return `M${x} ${y}L${(x + Math.cos(a) * 900).toFixed(1)} ${(y + Math.sin(a) * 900).toFixed(1)}L${(x + Math.cos(b) * 900).toFixed(1)} ${(y + Math.sin(b) * 900).toFixed(1)}Z`;
+  }).join("");
+
+function Ball({ x, y, r, base = "#f8efd8", patch = "#1c1a17" }: { x: number; y: number; r: number; base?: string; patch?: string }) {
+  const five = Array.from({ length: 5 }, (_, i) => -Math.PI / 2 + (i * Math.PI * 2) / 5);
+  const at = (a: number, k: number) => `${(x + Math.cos(a) * r * k).toFixed(1)} ${(y + Math.sin(a) * r * k).toFixed(1)}`;
+  return (
+    <g stroke={patch} strokeWidth="3" strokeLinejoin="round">
+      <circle cx={x} cy={y} r={r} fill={base} />
+      <path d={`M${five.map((a) => at(a, 0.4)).join("L")}Z`} fill={patch} />
+      <path d={five.map((a) => `M${at(a, 0.4)}L${at(a, 0.72)}`).join("")} fill="none" />
+      <path d={five.map((a) => `M${at(a, 0.72)}L${at(a - 0.32, 0.97)}L${at(a + 0.32, 0.97)}Z`).join("")} fill={patch} />
+    </g>
+  );
+}
+
+const LINE = { stroke: "#1c1a17", strokeWidth: 4, strokeLinejoin: "round", strokeLinecap: "round" } as const;
+
+/** Programme covers for the other ways to play. */
+export function Cover({ id }: { id: "stoppage" | "golden" | "training" | "fixtures" | "friend" }) {
+  const [sky, ray] = { stoppage: ["#d23f2c", "#b5301f"], golden: ["#2b3a68", "#35487f"], training: ["#e67a2c", "#d96b1e"], fixtures: ["#3f8f9f", "#2f7584"], friend: ["#f0b32f", "#e3a21d"] }[id];
+  return (
+    <svg viewBox="0 0 200 130" aria-hidden="true">
+      <rect x="-900" y="-200" width="2000" height="600" fill={sky} />
+      <path d={burst(100, 70)} fill={ray} />
+      {id === "stoppage" && (
+        <g {...LINE}>
+          <path d="M92 12H108V26H92Z" fill="#f0b32f" />
+          <path d="M138 32L147 41" strokeWidth="9" />
+          <circle cx="100" cy="74" r="47" fill="#f0b32f" />
+          <circle cx="100" cy="74" r="36" fill="#f8efd8" />
+          <path d="M100 74V46A28 28 0 0 1 128 74Z" fill="#d23f2c" stroke="none" />
+          <path d="M100 43V48M100 100V105M69 74H74M126 74H131M100 74V52" fill="none" />
+          <circle cx="100" cy="74" r="4" fill="#1c1a17" />
+        </g>
+      )}
+      {id === "golden" && (
+        <>
+          <path d="M34 130V30H166V130" fill="none" stroke="#f8efd8" strokeWidth="7" strokeLinejoin="round" />
+          <path d={`${[52, 70, 88, 106, 124, 142].map((x) => `M${x} 33V130`).join("")}${[48, 64, 80, 96, 112].map((y) => `M37 ${y}H163`).join("")}`} stroke="#f8efd866" strokeWidth="2" />
+          <Ball x={100} y={76} r={34} base="#f0b32f" patch="#6b430a" />
+        </>
+      )}
+      {id === "training" && (
+        <g {...LINE}>
+          <path d="M-900 400V104H1100V400Z" fill="#155c40" stroke="none" />
+          {[[44, 1], [160, 0.86]].map(([x, k]) => (
+            <g key={x} transform={`translate(${x} 112) scale(${k})`}>
+              <path d="M-22 0L-5 -58H5L22 0Z" fill="#f8efd8" />
+              <path d="M-16 -20L-11 -37H11L16 -20Z" fill="#d23f2c" />
+              <path d="M-30 0H30" strokeWidth="8" />
+            </g>
+          ))}
+          <Ball x={102} y={86} r={25} />
+        </g>
+      )}
+      {id === "fixtures" && (
+        <g {...LINE}>
+          <path d="M66 26L150 16L160 108L76 118Z" fill="#f0b32f" />
+          <path d="M48 22H136V116H48Z" fill="#f8efd8" />
+          <path d="M48 22H136V46H48Z" fill="#d23f2c" />
+          <path d="M68 14V30M116 14V30" strokeWidth="7" />
+          <path d="M62 62H72M87 62H97M112 62H122M62 80H72M87 80H97M62 98H72" strokeWidth="8" />
+          <path d="M108 84L115 92L128 76" stroke="#155c40" strokeWidth="6" fill="none" />
+        </g>
+      )}
+      {id === "friend" && (
+        <g {...LINE}>
+          {[["#2b3a68", 62, -8], ["#d23f2c", 138, 8]].map(([c, x, turn]) => (
+            <g key={x} transform={`translate(${x} 74) rotate(${turn})`}>
+              <path d="M-15 -42L-44 -26L-34 -4L-24 -10V42H24V-10L34 -4L44 -26L15 -42Q0 -30 -15 -42Z" fill={String(c)} />
+              <path d="M-15 -42Q0 -30 15 -42" stroke="#f8efd8" fill="none" strokeWidth="5" />
+            </g>
+          ))}
+          <circle cx="100" cy="72" r="19" fill="#f8efd8" />
+          <text x="100" y="80" textAnchor="middle" fontSize="22" fontFamily="Shrikhand, Georgia, serif" fill="#1c1a17" stroke="none">
+            vs
+          </text>
+        </g>
+      )}
     </svg>
   );
 }

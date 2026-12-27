@@ -13,7 +13,7 @@ const PAGES = [
     entry: "scripts/retro-entry.tsx",
     out: "preview/retro.html",
     title: "Retro matchday preview",
-    about: "A playable preview of a daily guess-the-goal soccer game with a seventies matchday look: a 3D stadium with a moving crowd, day or floodlit, a flip scoreboard, clue cards that turn over, a sticker album, a trophy cabinet and a ticket stub for the result. Watch an animated 3D goal, type who scored it, and collect points.",
+    about: "A playable preview of a daily guess-the-goal soccer game with a seventies matchday look and a 3D stadium. Watch an animated goal, name the scorer, and get a slow-motion highlight replay cut to music. Also has a timed mode, a one-miss mode, training by theme, past matchdays, friend challenges, ranks with unlockable balls, a sticker album, trophies and stats.",
   },
   {
     entry: "scripts/editor-entry.tsx",

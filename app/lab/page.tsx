@@ -1,3 +1,7 @@
+import "@fontsource/gochi-hand/latin-400.css";
+import "@fontsource/atkinson-hyperlegible/latin-400.css";
+import "@fontsource/atkinson-hyperlegible/latin-700.css";
+import "../globals.css";
 import { notFound } from "next/navigation";
 import { MovementLab } from "@/components/MovementLab";
 import { loadGoals } from "@/lib/goals/load";

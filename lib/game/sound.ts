@@ -45,6 +45,9 @@ export function wake() {
   }
 }
 
+/** For the music. Nothing until the first tap. */
+export const audio = () => (ctx && ctx.state !== "closed" ? { ctx, out, hiss } : undefined);
+
 type Shape = [seconds: number, level: number][];
 
 function noise(low: number, high: number, shape: Shape, loop = false) {
@@ -115,6 +118,12 @@ export const sound = {
   miss() {
     noise(160, 620, [[0.12, 0.26], [0.35, 0.18], [0.9, 0]]);
     tone(220, 130, "sawtooth", [[0.05, 0.03], [0.5, 0]]);
+  },
+  right() {
+    [659, 988].forEach((f, i) => setTimeout(() => tone(f, f, "triangle", [[0.01, 0.22], [0.1, 0.12], [0.3, 0]]), 80 * i));
+  },
+  tick() {
+    tone(1200, 1100, "square", [[0.003, 0.05], [0.05, 0]]);
   },
   card() {
     noise(1800, 6000, [[0.01, 0.09], [0.08, 0]]);

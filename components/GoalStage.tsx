@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { compileGoal } from "@/lib/engine/compile";
 import { createRenderer } from "@/lib/engine/render";
 import type { Goal } from "@/lib/goals/schema";
-import type { Angle, Look, Scene3D } from "@/lib/three/scene";
+import type { Angle, Kit3D, Look, Scene3D } from "@/lib/three/scene";
 
 /** Pause at the end of the clip before it loops. */
 const LOOP_PAUSE = 1;
@@ -26,9 +26,11 @@ type Props = {
   look?: Look;
   /** Called as the scorer hits the ball. */
   onStrike?: () => void;
+  /** The player's own ball and line. */
+  kit?: Kit3D;
 };
 
-export function GoalStage({ goal, names = false, simple = false, from = 0, until = goal.duration, look = "paper", onStrike }: Props) {
+export function GoalStage({ goal, names = false, simple = false, from = 0, until = goal.duration, look = "paper", onStrike, kit }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const canvas3d = useRef<HTMLCanvasElement>(null);
   const labels = useRef<HTMLCanvasElement>(null);
@@ -94,7 +96,7 @@ export function GoalStage({ goal, names = false, simple = false, from = 0, until
     import("@/lib/three/scene")
       .then(({ createScene }) => {
         if (gone || !canvas3d.current || !labels.current) return;
-        scene.current = createScene(canvas3d.current, labels.current, compiled, look);
+        scene.current = createScene(canvas3d.current, labels.current, compiled, look, kit);
         angle.current = { ...scene.current.follow };
         setView((v) => (v === "sketch" ? v : "follow"));
         setReady(true);
@@ -107,7 +109,7 @@ export function GoalStage({ goal, names = false, simple = false, from = 0, until
       scene.current = null;
       setReady(false);
     };
-  }, [compiled, look]);
+  }, [compiled, look, kit]);
 
   useEffect(() => {
     paint();

@@ -1,6 +1,6 @@
 # GOAL GAME
 
-A daily "guess the goal" soccer game. So far it has the animation engine, the movement checks, the draft goals, a preview of the game screens (3D stadium, clues, sticker album, trophies and sound) and the goal editor.
+A daily "guess the goal" soccer game. It has a 3D animation engine, movement checks, the goal editor and the full set of game screens. The game still runs only on your own computer, because the answers are in the page until guesses are checked on a server.
 
 ## Run it on your computer
 
@@ -13,11 +13,26 @@ npm run dev
 ```
 
 3. Open one of these in your browser:
+   - http://localhost:3000 to play
    - http://localhost:3000/editor to correct goals
-   - http://localhost:3000/lab/retro to play the game preview
    - http://localhost:3000/lab to watch every goal
 
 Press Ctrl+C in the terminal to stop it.
+
+## Ways to play
+
+| Mode | How it works |
+| --- | --- |
+| Today's five | Five guesses a goal, with a clue after each miss. The only mode that counts towards the streak |
+| Stoppage time | Four names to pick from and a 45-second clock that right answers add to |
+| Golden goal | Four names, and one miss ends it |
+| Training | Up to five goals of one kind, such as solo runs or late winners |
+| Past matchdays | Days you missed, up to two weeks back |
+| Beat a friend | A code that holds five goals and a score. It needs no server and gives no names away |
+
+Today's goals never turn up in another mode until today's game is finished. Points from every mode raise the player's rank, which unlocks balls and shot lines in the locker.
+
+A right answer plays a highlight replay cut to music. `lib/game/edit.ts` works out the cuts from each goal's `strikeTime`, so new goals get one with no extra work. The music in `lib/game/music.ts` is made in code. To use a real track later, all the replay needs is its `bpm` and `dropBeat`.
 
 ## Correct a goal in the editor
 
@@ -48,8 +63,8 @@ The editor is switched off on the live site.
 | `goals/archive/` | Older drafts, kept for comparison. The game never reads them |
 | `lib/engine/` | The one engine that plays every goal, and the movement checks |
 | `lib/goals/schema.ts` | The goal file format |
-| `components/retro/` | The retro matchday design: every screen of the game, still a preview. See it at `/lab/retro` on your own computer |
-| `lib/game/` | Name matching, scoring and the list of players the guess box suggests |
+| `components/retro/` | The retro matchday design: every screen of the game |
+| `lib/game/` | The rules: name matching, scoring, the modes, ranks, challenge codes, sound and the highlight replay |
 | `components/editor/`, `lib/editor/`, `app/editor/`, `app/api/editor/` | The goal editor and the part that saves goal files. Switched off on the live site |
 | `lib/three/` | The 3D view: figures, ball, goal and camera, drawn with Three.js from the same goal files |
 | `app/lab/` | The movement test page. It shows answers, so it is switched off on the live site |
