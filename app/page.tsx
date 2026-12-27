@@ -10,7 +10,7 @@ import { loadGoals } from "@/lib/goals/load";
 
 export default function Home() {
   // The answers are still in the page, so the game itself only runs on your own computer until guesses are checked on the server.
-  if (process.env.NODE_ENV !== "production") return <RetroGame goals={loadGoals()} />;
+  if (process.env.NODE_ENV !== "production") return <RetroGame goals={loadGoals()} tryout />;
   return (
     <div className="retro">
       <main className="soon">

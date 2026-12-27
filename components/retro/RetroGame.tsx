@@ -9,6 +9,7 @@ import { readCode } from "@/lib/game/challenge";
 import { shuffled } from "@/lib/game/random";
 import { dayNumber, GOALS_A_DAY, goalsFor } from "@/lib/game/schedule";
 import { points, type Round, total } from "@/lib/game/score";
+import { loadSongs } from "@/lib/game/songs";
 import { isMuted, setMuted, sound, wake } from "@/lib/game/sound";
 import type { Goal } from "@/lib/goals/schema";
 import { Album } from "./Album";
@@ -19,6 +20,7 @@ import { Locker } from "./Locker";
 import { Match } from "./Match";
 import { Quick, type QuickMode } from "./Quick";
 import { type Ended, Results } from "./Results";
+import { Songs } from "./Songs";
 import { Stats } from "./Stats";
 import { type Day, loadAlbum, loadCareer, loadDays, loadNight, loadProgress, localDate, saveCareer, saveDay, saveNight, saveProgress, saveSticker, type Sticker, streak } from "./storage";
 
@@ -39,8 +41,9 @@ type Game = ({ type: "match" } & Omit<Ended, "rounds"> & { date?: string }) | { 
 /**
  * `goals` is every goal in the album. Each day's five are dealt from it.
  * `clips` plays the official video inside the page. Some places the preview is shown do not allow that, so there it is a link.
+ * `tryout` lets you load your own song files for the replays. Never switch it on for the live site.
  */
-export function RetroGame({ goals: all, clips = true }: { goals: Goal[]; clips?: boolean }) {
+export function RetroGame({ goals: all, clips = true, tryout = false }: { goals: Goal[]; clips?: boolean; tryout?: boolean }) {
   const [page, setPage] = useState<Page>("play");
   const [game, setGame] = useState<Game>();
   const [ended, setEnded] = useState<Ended>();
@@ -62,6 +65,7 @@ export function RetroGame({ goals: all, clips = true }: { goals: Goal[]; clips?:
     setToday(loadProgress() ?? saved.find((d) => d.date === localDate() && !d.late));
     setNight(loadNight());
     setQuiet(isMuted());
+    if (tryout) void loadSongs();
     const code = new URLSearchParams(location.search).get("c");
     if (code) setDared(readCode(code, all));
     // A page left open overnight moves on to the new day.
@@ -72,7 +76,7 @@ export function RetroGame({ goals: all, clips = true }: { goals: Goal[]; clips?:
       document.removeEventListener("visibilitychange", check);
       clearInterval(id);
     };
-  }, [all]);
+  }, [all, tryout]);
 
   const goals = useMemo(() => {
     // A day that has been started keeps its goals, even if new ones have been added since.
@@ -246,7 +250,9 @@ export function RetroGame({ goals: all, clips = true }: { goals: Goal[]; clips?:
           </button>
         </main>
       ) : page === "locker" ? (
-        <Locker career={career} points={earned} onPick={change} />
+        <Locker career={career} points={earned} onPick={change}>
+          {tryout && <Songs />}
+        </Locker>
       ) : page === "stats" ? (
         <Stats days={days} best={career} onPlay={() => go("play")} />
       ) : page === "how" ? (

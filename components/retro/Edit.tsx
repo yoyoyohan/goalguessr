@@ -7,6 +7,7 @@ import type { Kit } from "@/lib/game/career";
 import { buildEdit, editAt } from "@/lib/game/edit";
 import { playTune, tuneFor } from "@/lib/game/music";
 import { points, type Round } from "@/lib/game/score";
+import { playSong, songFor } from "@/lib/game/songs";
 import { sound } from "@/lib/game/sound";
 import type { Goal } from "@/lib/goals/schema";
 import type { Scene3D } from "@/lib/three/scene";
@@ -25,7 +26,8 @@ export function Edit({ goal, round, turn, night, kit, onDone }: Props) {
   const big = round.misses === 0;
   const won = points(round);
   const compiled = useMemo(() => compileGoal(goal), [goal]);
-  const tune = tuneFor(turn);
+  const song = useMemo(() => songFor(turn), [turn]);
+  const tune = song ?? tuneFor(turn);
   const edit = useMemo(() => buildEdit({ strikeTime: goal.strikeTime, goalTime: compiled.goalTime, duration: goal.duration }, tune, big), [goal, compiled, tune, big]);
   const [rolling, setRolling] = useState(false);
   const picture = useRef<HTMLCanvasElement>(null);
@@ -82,7 +84,7 @@ export function Edit({ goal, round, turn, night, kit, onDone }: Props) {
         timer = window.setTimeout(() => {
           if (gone) return;
           start = performance.now();
-          hush = playTune(tune, edit);
+          hush = song ? playSong(song.id, edit) : playTune(tuneFor(turn), edit);
           setRolling(true);
           frame = requestAnimationFrame(loop);
         }, Math.max(SPLASH - (performance.now() - opened), 0));
@@ -98,7 +100,7 @@ export function Edit({ goal, round, turn, night, kit, onDone }: Props) {
       hush();
       scene?.dispose();
     };
-  }, [compiled, edit, tune, night, kit, big, won]);
+  }, [compiled, edit, song, turn, night, kit, big, won]);
 
   const at = (seconds: number) => ({ animationDelay: `${seconds}s` });
   return (

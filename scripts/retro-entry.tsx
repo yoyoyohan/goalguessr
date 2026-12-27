@@ -11,4 +11,4 @@ import files from "goals:all";
 import { goalSchema } from "../lib/goals/schema";
 
 const goals = files.map((g) => goalSchema.parse(g));
-createRoot(document.getElementById("root")!).render(<RetroGame goals={goals} clips={false} />);
+createRoot(document.getElementById("root")!).render(<RetroGame goals={goals} clips={false} tryout />);

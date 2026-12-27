@@ -32,7 +32,13 @@ Press Ctrl+C in the terminal to stop it.
 
 Today's goals never turn up in another mode until today's game is finished. Points from every mode raise the player's rank, which unlocks balls and shot lines in the locker.
 
-A right answer plays a highlight replay cut to music. `lib/game/edit.ts` works out the cuts from each goal's `strikeTime`, so new goals get one with no extra work. The music in `lib/game/music.ts` is made in code. To use a real track later, all the replay needs is its `bpm` and `dropBeat`.
+A right answer plays a highlight replay cut to music. `lib/game/edit.ts` works out the cuts from each goal's `strikeTime`, so new goals get one with no extra work. The music in `lib/game/music.ts` is made in code.
+
+### Songs
+
+`MUSIC.md` lists the songs wanted for the replays and whether each one is licensed. No song file belongs in this repository until its licence is confirmed there.
+
+To try a song first, open **Locker**, then **Replay songs**, and add the file from your own computer. The game finds the drop and lines the shot up with it. The file stays in your browser. This section is switched off on the live site.
 
 ## Correct a goal in the editor
 
