@@ -303,6 +303,7 @@ export const PLAYERS: string[] = [
   "Lothar Matthäus",
   "Luca Toni",
   "Lucas Hernández",
+  "Lucas Moura",
   "Luis Díaz",
   "Luis Enrique",
   "Luis Figo",
