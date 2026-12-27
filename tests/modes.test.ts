@@ -75,7 +75,7 @@ describe("career", () => {
   });
   it("only hands out what is unlocked", () => {
     const greedy = { ...NEW_CAREER, ball: "gold", trail: "gold" };
-    expect(kitFor(greedy, 0)).toEqual({ ball: BALLS[0], trail: TRAILS[0].colour });
+    expect(kitFor(greedy, 0)).toMatchObject({ ball: BALLS[0], trail: TRAILS[0].colour });
     expect(kitFor(greedy, 480).ball.base).toBe(BALLS.at(-1)!.base);
   });
 });

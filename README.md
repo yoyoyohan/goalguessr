@@ -106,3 +106,7 @@ A player can also have `"foot": "left"` or `"right"`, which sets the foot the 3D
 Players reach each other through the small `Room` type in `lib/draw/room.ts`. It has two versions: the preview's own live connection, and tabs of one browser for trying it on your computer. **The live site needs a third, using a service that passes messages between players.** Until one is chosen, the live site says that drawing rooms aren't open.
 
 `PAST_MATCHDAYS_OPEN` in `config/game.ts` is where past matchdays can be closed once there is a way to pay for them. Nothing is charged for now.
+
+## Balls and the locker
+
+`lib/three/ball.ts` works out each ball's panels from the solid it is based on: 18 strips, 32, 12, 8 or 6 panels. `lib/three/player.ts` builds the player's own figure, and `lib/game/outfit.ts` lists the patterns, colours, boots and hair. The constructions are real. The artwork, names, kits and boots are our own, because real ones belong to their makers and clubs.

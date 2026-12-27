@@ -2,10 +2,11 @@
 
 import { useEffect, useRef } from "react";
 import { compileGoal } from "@/lib/engine/compile";
+import type { Kit } from "@/lib/game/career";
 import { DEMO } from "@/lib/three/demo";
 
-/** A full stadium behind the title. A penalty is taken over and over while the camera drifts. */
-export function HomeScene({ night }: { night: boolean }) {
+/** A full stadium behind the title. The player's own figure takes a penalty over and over while the camera drifts. */
+export function HomeScene({ night, kit }: { night: boolean; kit: Kit }) {
   const canvas = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -15,7 +16,7 @@ export function HomeScene({ night }: { night: boolean }) {
       .then(({ createScene }) => {
         const c = canvas.current;
         if (gone || !c) return;
-        const scene = createScene(c, null, compileGoal(DEMO), night ? "night" : "day");
+        const scene = createScene(c, null, compileGoal(DEMO), night ? "night" : "day", { ...kit, own: { id: "taker", outfit: kit.outfit } });
         const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         const lean = { x: 0, y: 0, tx: 0, ty: 0 };
         const start = performance.now();
@@ -30,10 +31,10 @@ export function HomeScene({ night }: { night: boolean }) {
           const tall = c.clientHeight > c.clientWidth;
           // Low behind the taker, drifting from side to side. A tall screen looks up more, so the action sits under the title.
           const drift = still ? 0 : Math.sin(s * 0.16) * 2.4;
-          const eye: [number, number, number] = tall ? [35.5 + drift + lean.x * 1.6, 4.2 - lean.y, 31] : [28 + drift + lean.x * 2.2, 3 - lean.y, 29];
-          const look: [number, number, number] = tall ? [34.6, 1.2, 0] : [29.5, 4.6, 0];
+          const eye: [number, number, number] = tall ? [31.4 + drift * 0.5 + lean.x * 1.6, 4 - lean.y, 27] : [26 + drift + lean.x * 2.2, 3 - lean.y, 27];
+          const look: [number, number, number] = tall ? [29.9, 0.9, 0] : [26.2, 4.4, 0];
           scene.draw(c.clientWidth, c.clientHeight, Math.min(window.devicePixelRatio || 1, 2), Math.min(t, DEMO.duration), { turn: 0, tilt: 0.4 }, {
-            shot: { eye, look, lens: tall ? 44 : 38 },
+            shot: { eye, look, lens: tall ? 44 : 35 },
             reducedMotion: still,
             seconds: s,
           });
@@ -65,7 +66,7 @@ export function HomeScene({ night }: { night: boolean }) {
       gone = true;
       stop();
     };
-  }, [night]);
+  }, [night, kit]);
 
   return <canvas key={night ? "night" : "day"} ref={canvas} className="ground" aria-hidden="true" />;
 }

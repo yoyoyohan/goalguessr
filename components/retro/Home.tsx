@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { GAME_NAME, PAST_MATCHDAYS_OPEN } from "@/config/game";
 import { readRoomCode } from "@/lib/draw/rules";
-import { rankFor } from "@/lib/game/career";
+import { type Kit, rankFor } from "@/lib/game/career";
 import { readCode } from "@/lib/game/challenge";
 import { THEME_MIN, THEMES } from "@/lib/game/quick";
 import { MAX_GUESSES, type Round, total } from "@/lib/game/score";
@@ -30,6 +30,7 @@ type Props = {
   best: Record<QuickMode, number>;
   fixtures: Fixture[];
   night: boolean;
+  kit: Kit;
   finished: boolean;
   onPlay: () => void;
   onTicket: () => void;
@@ -57,7 +58,7 @@ export function Home(p: Props) {
   return (
     <main className="home">
       <section className="hero">
-        <HomeScene night={p.night} />
+        <HomeScene night={p.night} kit={p.kit} />
         <div className="intro">
           <h1>{GAME_NAME}</h1>
           <p>Five famous goals, redrawn. Who scored them?</p>
@@ -150,6 +151,22 @@ export function Home(p: Props) {
         {open === "training" && <Themes pool={p.pool} onTheme={p.onTheme} />}
         {open === "fixtures" && <Fixtures list={p.fixtures} onFixture={p.onFixture} />}
 
+        <article className="mode dressing">
+          <span className="outfit" aria-hidden="true">
+            {[p.kit.outfit.shirt, p.kit.outfit.second, p.kit.outfit.shorts, p.kit.outfit.socks, p.kit.boots].map((c, i) => (
+              <i key={i} style={{ background: c }} />
+            ))}
+          </span>
+          <div>
+            <h3>
+              Dress your player <em>New</em>
+            </h3>
+            <p>Design a kit, pick boots and choose from nine 3D balls. That&apos;s your player taking the penalty up there.</p>
+            <button className="kick" onClick={p.onLocker}>
+              Open your locker
+            </button>
+          </div>
+        </article>
         <button className="rank" onClick={p.onLocker}>
           <span>
             <small>Your rank</small>

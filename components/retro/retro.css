@@ -98,6 +98,9 @@ html:has(.retro), body:has(.retro) { margin: 0; background: #155c40; }
 .retro .solo .kick { min-height: 48px; font-size: 21px; padding-inline: 20px; }
 .retro .kick:disabled { background: #7d7565; box-shadow: 0 6px 0 #4a443b; cursor: default; filter: none; transform: none; }
 .start { display: grid; justify-items: start; gap: 12px; margin-top: auto; }
+.dressing { grid-template-columns: 84px minmax(0, 1fr); }
+.outfit { display: grid; }
+.outfit i { box-shadow: inset 0 -2px 0 #00000026; }
 .friendly { display: flex; flex-wrap: wrap; gap: 8px; }
 .home .intro .friendly { background: none; padding: 0; font-size: 20px; }
 .retro .friendly button { background: var(--cream); color: var(--ink); border-radius: 10px; padding: 4px 14px 6px; font-weight: 700; box-shadow: 0 4px 0 #8f8261, 0 8px 10px #0000004d; }
@@ -365,11 +368,31 @@ html:has(.retro), body:has(.retro) { margin: 0; background: #155c40; }
 
 /* Locker */
 .peg { justify-items: center; text-align: center; background: linear-gradient(#4a2d1b, #331e12); border-radius: 14px; padding: 18px 18px 20px; box-shadow: inset 0 0 0 5px #6b4327, 0 7px 0 #22130b; }
-.locker .trophy { width: 100%; height: 230px; margin: 0; }
-.peg .line { width: min(100%, 280px); height: 38px; }
+.wardrobe { display: grid; gap: 22px; }
+.locker .trophy { width: 100%; height: min(46vh, 400px); margin: 0; filter: none; }
+.peg { display: grid; gap: 8px; align-self: start; }
+.peg p { font-size: 18px; line-height: 1.25; }
+.peg .actions { justify-content: center; padding: 4px 0 0; }
+.retro .peg .ghost { flex: 0 1 auto; min-height: 46px; }
+.rail { display: grid; gap: 16px; align-content: start; }
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 5px; border-radius: 13px; background: var(--deep); }
+.retro .tabs button { border-radius: 9px; font-weight: 700; font-size: 21px; padding: 4px 6px; }
+.retro .tabs [aria-selected="true"] { background: var(--gold); color: var(--ink); }
+.patterns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.retro .patterns button { display: grid; justify-items: center; gap: 3px; padding: 9px 2px 7px; border-radius: 11px; background: var(--deep); font-weight: 600; font-size: 17px; line-height: 1.1; }
+.retro .patterns [aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--gold); }
+.patterns .shirt { width: 46px; height: 42px; }
+.dyes { display: grid; gap: 6px; font-weight: 600; }
+.dyes div { display: flex; flex-wrap: wrap; gap: 6px; }
+.retro .dyes button { width: 44px; height: 44px; border-radius: 50%; box-shadow: inset 0 0 0 2px #00000059, inset -3px -4px 6px #00000033; }
+.retro .dyes [aria-pressed="true"] { outline: 4px solid var(--gold); outline-offset: 2px; box-shadow: inset 0 0 0 2px var(--ink); }
+.lettering { display: grid; grid-template-columns: minmax(0, 1fr) 100px; gap: 12px; }
+.lettering label { display: grid; gap: 5px; font-weight: 600; }
+.lettering input { width: 100%; height: 52px; border: 0; border-radius: 10px; background: #fffaf0; color: var(--ink); padding: 0 14px; font-size: 22px; font-weight: 700; }
+.bootart, .ballart { width: 46px; height: 46px; flex: none; }
 .picks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .retro .picks button { display: grid; grid-template-columns: 46px 1fr; gap: 11px; align-items: center; width: 100%; min-height: 64px; text-align: left; font-weight: 600; line-height: 1.1; padding: 8px 10px; border-radius: 11px; background: var(--deep); }
-.retro .picks button:not(:disabled):hover { box-shadow: inset 0 0 0 2px #ffffff66; }
+.retro .picks button:not(:disabled, [aria-pressed="true"]):hover { box-shadow: inset 0 0 0 2px #ffffff66; }
 .retro .picks [aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--gold); }
 .retro .picks :disabled { cursor: default; }
 .picks :disabled .swatch { opacity: .45; }
@@ -548,7 +571,10 @@ html:has(.retro), body:has(.retro) { margin: 0; background: #155c40; }
   .retro .options button { min-height: 84px; font-size: 25px; position: relative; }
   .options kbd { display: block; position: absolute; left: 12px; top: 8px; font: 600 17px/1 "Barlow Condensed", sans-serif; opacity: .6; }
   .recap ol { grid-template-columns: 1fr 1fr; }
-  .locker .trophy { height: 300px; }
+  .wardrobe { grid-template-columns: minmax(340px, 5fr) 6fr; gap: 40px; }
+  .peg { position: sticky; top: 20px; }
+  .locker .trophy { height: min(58vh, 540px); }
+  .patterns { grid-template-columns: repeat(4, minmax(0, 120px)); }
   .picks { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
   .home .intro .kick { min-height: 70px; font-size: 32px; min-width: 240px; }
   .home .intro .friendly { font-size: 23px; }

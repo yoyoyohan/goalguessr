@@ -4,9 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import { GoalStage } from "@/components/GoalStage";
 import { GAME_NAME } from "@/config/game";
 import { badges } from "@/lib/game/badges";
-import { type Career, kitFor, NEW_CAREER } from "@/lib/game/career";
+import { type Career, type Kit, kitFor, NEW_CAREER } from "@/lib/game/career";
 import { readRoomCode } from "@/lib/draw/rules";
 import { readCode } from "@/lib/game/challenge";
+import { bootsFor, type Outfit } from "@/lib/game/outfit";
 import { shuffled } from "@/lib/game/random";
 import { dayNumber, GOALS_A_DAY, goalsFor } from "@/lib/game/schedule";
 import { points, type Round, total } from "@/lib/game/score";
@@ -42,7 +43,7 @@ type Game = ({ type: "match" } & Omit<Ended, "rounds"> & { date?: string }) | { 
 /**
  * `goals` is every goal in the album. Each day's five are dealt from it.
  * `clips` plays the official video inside the page. Some places the preview is shown do not allow that, so there it is a link.
- * `tryout` lets you play today's five again. Never switch it on for the live site.
+ * `tryout` lets you play today's five again and unlocks the whole locker. Never switch it on for the live site.
  */
 export function RetroGame({ goals: all, clips = true, tryout = false }: { goals: Goal[]; clips?: boolean; tryout?: boolean }) {
   const [page, setPage] = useState<Page>("play");
@@ -92,9 +93,13 @@ export function RetroGame({ goals: all, clips = true, tryout = false }: { goals:
   // Nothing from today's five turns up anywhere else until they have been played.
   const pool = useMemo(() => (finished ? all : all.filter((g) => !goals.includes(g))), [all, goals, finished]);
   const earned = days.reduce((sum, d) => sum + total(d.rounds), 0) + career.extra + (finished ? 0 : total(rounds));
-  const { ball, trail } = kitFor(career, earned);
+  const { ball, trail, outfit: worn } = kitFor(career, earned, tryout);
+  const dressed = JSON.stringify(worn);
   // Points go up during a game. The picture must only be rebuilt when the ball or line really changes.
-  const kit = useMemo(() => ({ ball, trail }), [ball, trail]);
+  const kit = useMemo<Kit>(() => {
+    const outfit = JSON.parse(dressed) as Outfit;
+    return { ball, trail, outfit, boots: bootsFor(outfit).upper };
+  }, [ball, trail, dressed]);
   const run = streak(days);
   const fixtures = useMemo<Fixture[]>(() => {
     const hands = Math.floor(all.length / GOALS_A_DAY);
@@ -263,7 +268,7 @@ export function RetroGame({ goals: all, clips = true, tryout = false }: { goals:
           </button>
         </main>
       ) : page === "locker" ? (
-        <Locker career={career} points={earned} onPick={change} />
+        <Locker career={career} kit={kit} points={earned} open={tryout} onPick={change} />
       ) : page === "stats" ? (
         <Stats days={days} best={career} onPlay={() => go("play")} />
       ) : page === "how" ? (
@@ -289,6 +294,7 @@ export function RetroGame({ goals: all, clips = true, tryout = false }: { goals:
           best={career}
           fixtures={fixtures}
           night={night}
+          kit={kit}
           finished={finished}
           onPlay={() => start(daily)}
           onTicket={() => {

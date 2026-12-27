@@ -2,9 +2,11 @@
 
 import { useCallback, useEffect, useRef } from "react";
 import type { Ball } from "@/lib/game/career";
+import type { Outfit } from "@/lib/game/outfit";
+import type { View } from "@/lib/three/locker";
 import type { Metal } from "@/lib/three/trophy";
 
-type Model = { draw: (width: number, height: number, dpr: number, turn: number) => void; dispose: () => void };
+type Model = { draw: (width: number, height: number, dpr: number, turn: number, still?: boolean) => void; dispose: () => void };
 
 /** A cup that turns slowly. Drag it to spin it. */
 export function Trophy({ metal }: { metal: Metal }) {
@@ -12,14 +14,16 @@ export function Trophy({ metal }: { metal: Metal }) {
   return <Spinner make={make} label={`A ${metal} cup`} />;
 }
 
-export function BigBall({ ball }: { ball: Ball }) {
-  const make = useCallback(async (c: HTMLCanvasElement) => (await import("@/lib/three/ballshow")).createBallShow(c, ball), [ball]);
-  return <Spinner make={make} label={`${ball.name} ball`} />;
+/** The player in their kit, or their ball up close. */
+export function Dressing({ outfit, ball, view, label }: { outfit: Outfit; ball: Ball; view: View; label: string }) {
+  const make = useCallback(async (c: HTMLCanvasElement) => (await import("@/lib/three/locker")).createLockerShow(c, outfit, ball, view), [outfit, ball, view]);
+  return <Spinner make={make} label={label} calm={view !== "ball"} key={view === "ball" ? "ball" : "player"} />;
 }
 
-function Spinner({ make, label }: { make: (canvas: HTMLCanvasElement) => Promise<Model>; label: string }) {
+/** `calm` sways gently from side to side, so a face stays in view. Dragging turns it all the way round. */
+function Spinner({ make, label, calm = false }: { make: (canvas: HTMLCanvasElement) => Promise<Model>; label: string; calm?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const spin = useRef({ turn: -0.5, speed: 9, drag: 0, held: false });
+  const spin = useRef(calm ? { turn: 0, speed: 0, drag: 0, held: false } : { turn: -0.5, speed: 9, drag: 0, held: false });
 
   useEffect(() => {
     let gone = false;
@@ -36,12 +40,12 @@ function Spinner({ make, label }: { make: (canvas: HTMLCanvasElement) => Promise
         const loop = (now: number) => {
           const dt = Math.min((now - last) / 1000, 0.1);
           last = now;
-          const idle = still ? 0 : 0.7;
+          const idle = still ? 0 : calm ? Math.cos(now / 1700) * 0.22 : 0.7;
           if (!s.held) {
             s.speed += (idle - s.speed) * Math.min(dt * 2.2, 1);
             s.turn += (still ? 0 : s.speed) * dt;
           }
-          if (c.clientWidth) model.draw(c.clientWidth, c.clientHeight, Math.min(window.devicePixelRatio || 1, 2), s.turn);
+          if (c.clientWidth) model.draw(c.clientWidth, c.clientHeight, Math.min(window.devicePixelRatio || 1, 2), s.turn, still);
           id = requestAnimationFrame(loop);
         };
         id = requestAnimationFrame(loop);
@@ -55,7 +59,7 @@ function Spinner({ make, label }: { make: (canvas: HTMLCanvasElement) => Promise
       gone = true;
       stop();
     };
-  }, [make]);
+  }, [make, calm]);
 
   return (
     <canvas

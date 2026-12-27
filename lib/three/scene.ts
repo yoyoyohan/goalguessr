@@ -2,10 +2,14 @@ import * as THREE from "three";
 import { RATE, type CompiledGoal } from "../engine/compile";
 import { PITCH } from "../engine/pitch";
 import { finisher } from "../game/edit";
+import type { Outfit } from "../game/outfit";
 import { pitchStrokes, type Pt } from "../engine/pitch-lines";
 import { drawName, INK, type Box } from "../engine/render";
 import { createFraming, followAngle, type Angle } from "./framing";
 import { createStadium, type Look } from "./stadium";
+import { ballMaps, type BallLook } from "./ball";
+import { outlineMaterial } from "./outline";
+import { createPlayer } from "./player";
 import { createFigure, FIGURE_SCALE, type Joints, type V3 } from "./figure";
 
 export type { Angle, Look };
@@ -26,8 +30,11 @@ export type Scene3D = ReturnType<typeof createScene>;
 
 /** Where to stand and what to look at, in metres: [across, up, along]. */
 export type Shot = { eye: V3; look: V3; lens: number };
-/** The ball and the line it leaves, when the player has picked their own. */
-export type Kit3D = { ball: { base: string; patch: string }; trail: string };
+/**
+ * What the player has picked: the ball, the line it leaves, the boots the scorer wears,
+ * and, on the home screen, their own figure in place of the one with this id.
+ */
+export type Kit3D = { ball: BallLook; trail: string; boots?: string; own?: { id: string; outfit: Outfit } };
 export type DrawOptions3D = { names?: boolean; reducedMotion?: boolean; follow?: boolean; shot?: Shot; seconds?: number; /** 0 to 1. Lights up the ball's line. */ glow?: number };
 
 /** Draws a compiled goal in 3D. It reads the same data as the flat sketch and adds nothing to it. */
@@ -58,6 +65,8 @@ export function createScene(canvas: HTMLCanvasElement, labels: HTMLCanvasElement
   const ball = createBall(scene, goal, kit?.ball);
   const figures = goal.players.map((p) => ({ player: p, pose: createFigure(goal, p) }));
   const parts = createParts(scene, figures.length);
+  const own = kit?.own && createPlayer(kit.own.outfit);
+  if (own) scene.add(own.group);
 
   const scorerId = finisher(goal.goal);
   const { framing, swing, after } = createFraming(goal);
@@ -114,7 +123,8 @@ export function createScene(canvas: HTMLCanvasElement, labels: HTMLCanvasElement
       // Nobody stands between the camera and the celebration.
       if (off.tilt < -0.02 && player.data.side === "defend" && camera.position.distanceTo(point.set(...j.pelvis)) < distance * 0.8) continue;
       if (close && hero && player.data.id !== scorerId && inTheWay(camera.position, point.set(...j.pelvis), hero)) continue;
-      dress(parts, j, player.data.side, player.data.role === "keeper", player.data.key || !paper);
+      if (own && player.data.id === kit?.own?.id) own.pose(j);
+      else dress(parts, j, player.data.side, player.data.role === "keeper", player.data.key || !paper, player.data.id === scorerId ? kit?.boots : undefined);
     }
     parts.end();
     ball(t, close);
@@ -144,6 +154,7 @@ export function createScene(canvas: HTMLCanvasElement, labels: HTMLCanvasElement
   }
 
   function dispose() {
+    own?.dispose();
     scene.traverse((o) => {
       if (!(o instanceof THREE.Mesh || o instanceof THREE.LineSegments || o instanceof THREE.Sprite)) return;
       o.geometry.dispose();
@@ -310,7 +321,7 @@ function createGoalFrame(scene: THREE.Scene, goal: CompiledGoal, paper: boolean)
 }
 
 function createBall(scene: THREE.Scene, goal: CompiledGoal, colours?: Kit3D["ball"]) {
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(BALL_RADIUS, 28, 20), new THREE.MeshLambertMaterial({ map: ballTexture(colours) }));
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(BALL_RADIUS, 28, 20), new THREE.MeshLambertMaterial({ map: ballMaps(colours).map }));
   mesh.castShadow = true;
   const edge = new THREE.Mesh(mesh.geometry, outlineMaterial(0.035));
   // Seen faintly through a player who is in the way, so the ball is never lost.
@@ -348,31 +359,6 @@ function createBall(scene: THREE.Scene, goal: CompiledGoal, colours?: Kit3D["bal
     spot.position.set(b.x, 0.04, b.y);
     spot.scale.setScalar(1 + Math.min(b.z, 8) * 0.12);
   };
-}
-
-/** A ball with twelve patches. White and dark unless the player picked another. */
-export function ballTexture({ base, patch }: Kit3D["ball"] = { base: "#ffffff", patch: "#1d2230" }) {
-  const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  const [light, dim] = [[...rgb(base), 255], [...rgb(patch), 255]];
-  const [w, h] = [512, 256];
-  const c = document.createElement("canvas");
-  [c.width, c.height] = [w, h];
-  const ctx = c.getContext("2d")!;
-  const g = (1 + Math.sqrt(5)) / 2;
-  const centres = [-1, 1].flatMap((a) => [-g, g].flatMap((b) => [[0, a, b], [a, b, 0], [b, 0, a]])).map((v) => new THREE.Vector3(...(v as V3)).normalize());
-  const image = ctx.createImageData(w, h);
-  const p = new THREE.Vector3();
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      const [phi, theta] = [(x / w) * Math.PI * 2, (y / h) * Math.PI];
-      p.set(-Math.cos(phi) * Math.sin(theta), Math.cos(theta), Math.sin(phi) * Math.sin(theta));
-      const dark = centres.some((v) => v.dot(p) > 0.93);
-      image.data.set(dark ? dim : light, (y * w + x) * 4);
-    }
-  ctx.putImageData(image, 0, 0);
-  const map = new THREE.CanvasTexture(c);
-  map.colorSpace = THREE.SRGBColorSpace;
-  return map;
 }
 
 /** Dots for a dribble, a line for a pass, a thick line for a shot. */
@@ -458,33 +444,6 @@ function tubeCount(mesh: THREE.Mesh, x: number, z: number, samples: number) {
   return best;
 }
 
-/** An ink edge: the same shape, slightly swollen, seen from inside. */
-function outlineMaterial(width: number) {
-  return new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    uniforms: { width: { value: width }, ink: { value: new THREE.Color(INK.attack) } },
-    vertexShader: `
-      uniform float width;
-      void main() {
-        mat4 m = modelViewMatrix;
-        #ifdef USE_INSTANCING
-          m = modelViewMatrix * instanceMatrix;
-        #endif
-        vec4 p = m * vec4(position, 1.0);
-        // Undo the stretch of each part so the edge is even all round.
-        vec3 s = vec3(dot(m[0].xyz, m[0].xyz), dot(m[1].xyz, m[1].xyz), dot(m[2].xyz, m[2].xyz));
-        p.xyz += normalize(mat3(m) * (normal / max(s, vec3(1e-8)))) * width;
-        gl_Position = projectionMatrix * p;
-      }`,
-    fragmentShader: `
-      uniform vec3 ink;
-      void main() {
-        gl_FragColor = vec4(ink, 1.0);
-        #include <colorspace_fragment>
-      }`,
-  });
-}
-
 type Shape = "limb" | "ball" | "torso";
 type Parts = ReturnType<typeof createParts>;
 
@@ -567,7 +526,7 @@ function fade(c: string, key: boolean) {
 }
 
 /** Attackers wear plain dark ink. Defenders wear red with a white band, so colour is never the only clue. */
-function dress(parts: Parts, j: Joints, side: "attack" | "defend", keeper: boolean, key: boolean) {
+function dress(parts: Parts, j: Joints, side: "attack" | "defend", keeper: boolean, key: boolean, ownBoots = "#20242f") {
   const paint = (c: string) => fade(c, key);
   const colour = paint(keeper ? KEEPER : side === "attack" ? "#2b3a68" : INK.defend);
   const off = j.shirt > 0.5;
@@ -575,7 +534,7 @@ function dress(parts: Parts, j: Joints, side: "attack" | "defend", keeper: boole
   const shorts = paint(keeper ? INK.attack : side === "attack" ? INK.attack : "#ffffff");
   const socks = paint(keeper ? KEEPER : side === "attack" ? "#ffffff" : INK.defend);
   const skin = paint(SKIN);
-  const boots = paint("#20242f");
+  const boots = paint(ownBoots);
 
   parts.between("torso", lerp(j.pelvis, j.chest, -0.12), lerp(j.chest, j.neck, 0.75), 0.215, shirt, j.side, 0.62);
   if (side === "defend" && !keeper) parts.between("limb", lerp(j.pelvis, j.chest, 0.5), lerp(j.pelvis, j.chest, 0.78), 0.212, paint("#ffffff"), j.side, 0.66);
