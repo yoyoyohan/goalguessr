@@ -71,7 +71,7 @@
       ],
       "events": [
         {
-          "t": 3.75,
+          "t": 3.67,
           "type": "bicycle",
           "towards": [37, 0],
           "duration": 2.1
