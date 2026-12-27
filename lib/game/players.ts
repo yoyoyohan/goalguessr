@@ -362,6 +362,7 @@ export const PLAYERS: string[] = [
   "Mykhailo Mudryk",
   "N'Golo Kanté",
   "Nacer Chadli",
+  "Nacho",
   "Nani",
   "Nemanja Matić",
   "Nemanja Vidić",
