@@ -1,0 +1,348 @@
+{
+  "id": "messi-2019",
+  "status": "draft",
+  "difficulty": 2,
+  "scorer": "Lionel Messi",
+  "acceptedAnswers": [
+    "Lionel Messi",
+    "Lionel Messi",
+    "Messi",
+    "Leo Messi"
+  ],
+  "attackingTeam": "Barcelona",
+  "defendingTeam": "Liverpool",
+  "competition": "Champions League",
+  "stage": "Semi-final, first leg",
+  "year": 2019,
+  "finalScore": "Barcelona 3-0 Liverpool",
+  "tags": [
+    "champions-league",
+    "free-kick"
+  ],
+  "referenceUrl": "https://www.youtube.com/watch?v=0KdJDPWskVk",
+  "referenceStart": 3.75,
+  "duration": 13.25,
+  "strikeTime": 0.47,
+  "celebration": {
+    "summary": "Runs to the corner with his arms wide, slides down onto the grass and is buried by his teammates.",
+    "look": 3.25
+  },
+  "camera": [
+    { "t": 0.0, "x": 34.2, "y": 23.2, "zoom": 1.6 },
+    { "t": 0.47, "x": 34.2, "y": 23.2, "zoom": 1.6 },
+    { "t": 1.97, "x": 34.2, "y": 23.2, "zoom": 2.0 },
+    { "t": 3.37, "x": 44.0, "y": 22.2, "zoom": 2.6 },
+    { "t": 5.37, "x": 54.8, "y": 15.3, "zoom": 2.6 },
+    { "t": 7.37, "x": 59.7, "y": 11.6, "zoom": 2.6 },
+    { "t": 9.37, "x": 59.7, "y": 11.6, "zoom": 2.6 },
+    { "t": 11.37, "x": 59.7, "y": 11.6, "zoom": 2.6 },
+    { "t": 13.25, "x": 59.7, "y": 11.6, "zoom": 2.6 }
+  ],
+  "players": [
+    {
+      "id": "scorer",
+      "side": "attack",
+      "label": "Lionel Messi",
+      "foot": "left",
+      "key": true,
+      "path": [
+        { "t": 0.0, "x": 35.9, "y": 28.3 },
+        { "t": 0.47, "x": 34.9, "y": 27.5 },
+        { "t": 0.7, "x": 34.7, "y": 27.1 },
+        { "t": 1.05, "x": 34.9, "y": 26.7 },
+        { "t": 1.4, "x": 35.5, "y": 26.5 },
+        { "t": 1.75, "x": 36.2, "y": 26.2 },
+        { "t": 4.25, "x": 50, "y": 20 },
+        { "t": 6.25, "x": 62.6, "y": 11.6 }
+      ],
+      "events": [
+        { "t": 2.65, "type": "arms-wide", "duration": 3 },
+        { "t": 5.95, "type": "knee-slide", "duration": 2.6 },
+        { "t": 8.65, "type": "arms-wide", "duration": 1.2 },
+        {
+          "t": 10.05,
+          "type": "hug",
+          "towards": [62.4, 12.8],
+          "duration": 3
+        }
+      ]
+    },
+    {
+      "id": "sua",
+      "side": "attack",
+      "label": "Luis Suárez",
+      "key": true,
+      "path": [
+        { "t": 0.0, "x": 29.4, "y": 30.0 },
+        { "t": 0.35, "x": 29.4, "y": 30.0 },
+        { "t": 0.7, "x": 29.7, "y": 29.9 },
+        { "t": 1.05, "x": 30.3, "y": 29.7 },
+        { "t": 1.4, "x": 31.4, "y": 29.4 },
+        { "t": 1.75, "x": 33.0, "y": 28.7 },
+        { "t": 5.25, "x": 50, "y": 22 },
+        { "t": 9.25, "x": 61.8, "y": 13 }
+      ],
+      "events": [
+        {
+          "t": 10.05,
+          "type": "hug",
+          "towards": [62.6, 11.8],
+          "duration": 3
+        }
+      ]
+    },
+    {
+      "id": "rak",
+      "side": "attack",
+      "label": "Ivan Rakitić",
+      "key": true,
+      "path": [
+        { "t": 0.0, "x": 25.5, "y": 16.9 },
+        { "t": 0.35, "x": 26.1, "y": 16.2 },
+        { "t": 0.7, "x": 26.6, "y": 15.4 },
+        { "t": 1.05, "x": 27.1, "y": 14.5 },
+        { "t": 1.4, "x": 27.4, "y": 14.0 },
+        { "t": 1.75, "x": 28.1, "y": 13.9 },
+        { "t": 9.25, "x": 58.4, "y": 12.4 },
+        { "t": 10.05, "x": 61.2, "y": 11.6 }
+      ],
+      "events": [
+        { "t": 1.95, "type": "arms-up", "duration": 2.6 }
+      ]
+    },
+    {
+      "id": "bus",
+      "side": "attack",
+      "label": "Sergio Busquets",
+      "key": false,
+      "path": [
+        { "t": 0.0, "x": 41.3, "y": 27.7 },
+        { "t": 0.35, "x": 41.3, "y": 27.7 },
+        { "t": 0.7, "x": 41.4, "y": 27.8 },
+        { "t": 1.05, "x": 41.6, "y": 27.7 },
+        { "t": 1.4, "x": 42.4, "y": 27.2 },
+        { "t": 1.75, "x": 43.4, "y": 26.5 },
+        { "t": 5.85, "x": 56, "y": 18 },
+        { "t": 9.65, "x": 64, "y": 12.2 }
+      ],
+      "events": [
+        {
+          "t": 10.05,
+          "type": "hug",
+          "towards": [62.6, 11.8],
+          "duration": 3
+        }
+      ]
+    },
+    {
+      "id": "vid",
+      "side": "attack",
+      "label": "Arturo Vidal",
+      "key": false,
+      "path": [
+        { "t": 0.0, "x": 18.4, "y": 18.5 },
+        { "t": 0.35, "x": 19.1, "y": 18.0 },
+        { "t": 0.7, "x": 19.8, "y": 17.5 },
+        { "t": 1.05, "x": 19.8, "y": 17.4 },
+        { "t": 1.4, "x": 19.7, "y": 17.4 },
+        { "t": 1.75, "x": 19.7, "y": 17.5 }
+      ]
+    },
+    {
+      "id": "sal",
+      "side": "defend",
+      "label": "Mohamed Salah",
+      "key": false,
+      "path": [
+        { "t": 0.0, "x": 24.7, "y": 29.2 },
+        { "t": 0.35, "x": 24.7, "y": 29.2 },
+        { "t": 0.7, "x": 24.7, "y": 29.3 },
+        { "t": 1.05, "x": 24.6, "y": 29.4 },
+        { "t": 1.4, "x": 24.6, "y": 29.4 },
+        { "t": 1.75, "x": 24.6, "y": 29.4 }
+      ]
+    },
+    {
+      "id": "man",
+      "side": "defend",
+      "label": "",
+      "key": false,
+      "path": [
+        { "t": 0.0, "x": 41.1, "y": 25.6 },
+        { "t": 0.35, "x": 41.3, "y": 25.5 },
+        { "t": 0.7, "x": 41.4, "y": 25.6 },
+        { "t": 1.05, "x": 41.5, "y": 25.7 },
+        { "t": 1.4, "x": 41.5, "y": 25.7 },
+        { "t": 1.75, "x": 41.4, "y": 25.7 }
+      ]
+    },
+    {
+      "id": "hen",
+      "side": "defend",
+      "label": "Jordan Henderson",
+      "key": false,
+      "path": [
+        { "t": 0.0, "x": 22.4, "y": 17.2 },
+        { "t": 0.35, "x": 22.3, "y": 16.9 },
+        { "t": 0.7, "x": 23.5, "y": 15.6 },
+        { "t": 1.05, "x": 25.1, "y": 13.7 },
+        { "t": 1.4, "x": 25.6, "y": 13.0 },
+        { "t": 1.75, "x": 25.2, "y": 13.5 }
+      ]
+    },
+    {
+      "id": "mil",
+      "side": "defend",
+      "label": "James Milner",
+      "key": false,
+      "path": [
+        { "t": 0.0, "x": 27.9, "y": 17.3 },
+        { "t": 0.35, "x": 28.1, "y": 17.1 },
+        { "t": 0.7, "x": 28.8, "y": 16.3 },
+        { "t": 1.05, "x": 29.5, "y": 15.2 },
+        { "t": 1.4, "x": 30.2, "y": 13.6 },
+        { "t": 1.75, "x": 30.4, "y": 13.2 }
+      ]
+    },
+    {
+      "id": "w1",
+      "side": "defend",
+      "label": "",
+      "key": true,
+      "path": [
+        { "t": 0.0, "x": 31.8, "y": 17.4 },
+        { "t": 0.35, "x": 31.9, "y": 17.5 },
+        { "t": 0.7, "x": 31.9, "y": 17.5 },
+        { "t": 1.05, "x": 31.9, "y": 17.5 },
+        { "t": 1.4, "x": 31.9, "y": 17.5 },
+        { "t": 1.75, "x": 31.9, "y": 17.5 }
+      ],
+      "events": [
+        { "t": 0.67, "type": "jump", "duration": 0.6 }
+      ]
+    },
+    {
+      "id": "w2",
+      "side": "defend",
+      "label": "",
+      "key": true,
+      "path": [
+        { "t": 0.0, "x": 33.4, "y": 17.7 },
+        { "t": 0.35, "x": 33.4, "y": 17.7 },
+        { "t": 0.7, "x": 33.5, "y": 17.6 },
+        { "t": 1.05, "x": 33.6, "y": 17.6 },
+        { "t": 1.4, "x": 33.6, "y": 17.6 },
+        { "t": 1.75, "x": 33.6, "y": 17.6 }
+      ],
+      "events": [
+        { "t": 0.67, "type": "jump", "duration": 0.6 }
+      ]
+    },
+    {
+      "id": "w3",
+      "side": "defend",
+      "label": "",
+      "key": true,
+      "path": [
+        { "t": 0.0, "x": 35.0, "y": 16.7 },
+        { "t": 0.35, "x": 35.0, "y": 16.7 },
+        { "t": 0.7, "x": 35.0, "y": 16.7 },
+        { "t": 1.05, "x": 35.1, "y": 16.6 },
+        { "t": 1.4, "x": 35.1, "y": 16.6 },
+        { "t": 1.75, "x": 35.1, "y": 16.6 }
+      ],
+      "events": [
+        { "t": 0.67, "type": "jump", "duration": 0.6 }
+      ]
+    },
+    {
+      "id": "w4",
+      "side": "defend",
+      "label": "",
+      "key": true,
+      "path": [
+        { "t": 0.0, "x": 36.6, "y": 16.2 },
+        { "t": 0.35, "x": 36.5, "y": 16.1 },
+        { "t": 0.7, "x": 36.5, "y": 16.0 },
+        { "t": 1.05, "x": 36.3, "y": 15.8 },
+        { "t": 1.4, "x": 36.1, "y": 15.5 },
+        { "t": 1.75, "x": 35.7, "y": 15.1 }
+      ]
+    },
+    {
+      "id": "w9",
+      "side": "defend",
+      "label": "",
+      "key": false,
+      "path": [
+        { "t": 0.0, "x": 40.1, "y": 17.3 },
+        { "t": 0.35, "x": 40.1, "y": 17.1 },
+        { "t": 0.7, "x": 40.1, "y": 16.7 },
+        { "t": 1.05, "x": 40.1, "y": 15.8 },
+        { "t": 1.4, "x": 40.0, "y": 14.8 },
+        { "t": 1.75, "x": 39.9, "y": 14.6 }
+      ]
+    },
+    {
+      "id": "keeper",
+      "side": "defend",
+      "role": "keeper",
+      "label": "Alisson",
+      "key": true,
+      "path": [
+        { "t": 0.0, "x": 35.0, "y": 0.9 },
+        { "t": 0.35, "x": 34.9, "y": 0.8 },
+        { "t": 0.7, "x": 34.6, "y": 0.8 },
+        { "t": 1.05, "x": 34.1, "y": 0.8 },
+        { "t": 1.4, "x": 33.0, "y": 0.7 },
+        { "t": 1.75, "x": 31.7, "y": 0.5 }
+      ],
+      "events": [
+        {
+          "t": 1.23,
+          "type": "dive",
+          "towards": [31.4, 1.4],
+          "duration": 0.8
+        }
+      ]
+    }
+  ],
+  "ball": [
+    {
+      "type": "shot",
+      "from": 0.47,
+      "to": 1.57,
+      "path": [
+        [34.3, 27.2],
+        [31.2, 0.0]
+      ],
+      "height": 2.92,
+      "startHeight": 0.0,
+      "endHeight": 2.09,
+      "player": "scorer",
+      "track": [
+        [0.47, 34.3, 27.2, 0.0],
+        [0.65, 34.3, 22.4, 0.69],
+        [0.75, 33.3, 19.9, 1.34],
+        [0.85, 32.3, 17.4, 1.94],
+        [0.95, 31.6, 14.9, 2.39],
+        [1.05, 31.1, 12.5, 2.74],
+        [1.15, 30.8, 10.1, 2.89],
+        [1.25, 30.8, 7.7, 2.92],
+        [1.35, 31.0, 5.3, 2.74],
+        [1.45, 31.2, 2.9, 2.46],
+        [1.57, 31.2, 0.0, 2.09]
+      ]
+    }
+  ],
+  "review": {
+    "unsure": [
+      "How the ball bends in the first 0.2 seconds, because it leaves his foot in a blur.",
+      "Where he slides down to celebrate, because the video cuts to close-ups.",
+      "Who is who among the unnamed players."
+    ],
+    "confirmed": [
+      "Traced from Barcelona footage: from 27 metres Messi lifts the free kick over the wall and into the top corner, just beyond Alisson."
+    ]
+  }
+}
