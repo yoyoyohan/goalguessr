@@ -236,6 +236,7 @@ export const PLAYERS: string[] = [
   "Jakub Błaszczykowski",
   "Jamal Musiala",
   "James Rodríguez",
+  "James Ward-Prowse",
   "Jamie Vardy",
   "Jan Koller",
   "Jan Vertonghen",
