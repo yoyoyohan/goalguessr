@@ -351,15 +351,6 @@ html:has(.retro), body:has(.retro) { margin: 0; background: #155c40; }
 .peg { justify-items: center; text-align: center; background: linear-gradient(#4a2d1b, #331e12); border-radius: 14px; padding: 18px 18px 20px; box-shadow: inset 0 0 0 5px #6b4327, 0 7px 0 #22130b; }
 .locker .trophy { width: 100%; height: 230px; margin: 0; }
 .peg .line { width: min(100%, 280px); height: 38px; }
-.songs { display: grid; gap: 14px; justify-items: start; }
-.songs label { position: relative; cursor: pointer; min-height: 50px; }
-.songs input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
-.songs label:focus-within { outline: 3px solid var(--gold); outline-offset: 3px; }
-.songs ul { display: grid; gap: 10px; width: 100%; }
-.songs li { display: grid; gap: 4px; background: var(--deep); border-radius: 11px; padding: 12px 14px 14px; font-size: 18px; }
-.songs li b { font-size: 21px; overflow-wrap: anywhere; }
-.songs .tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
-.retro .songs .tools button { min-height: 44px; padding: 4px 13px 6px; border-radius: 9px; font-size: 18px; font-weight: 600; box-shadow: inset 0 0 0 2px #ffffff55; }
 .picks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .retro .picks button { display: grid; grid-template-columns: 46px 1fr; gap: 11px; align-items: center; width: 100%; min-height: 64px; text-align: left; font-weight: 600; line-height: 1.1; padding: 8px 10px; border-radius: 11px; background: var(--deep); }
 .retro .picks button:not(:disabled):hover { box-shadow: inset 0 0 0 2px #ffffff66; }

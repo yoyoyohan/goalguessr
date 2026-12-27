@@ -38,7 +38,7 @@ A right answer plays a highlight replay cut to music. `lib/game/edit.ts` works o
 
 `MUSIC.md` lists the songs wanted for the replays and whether each one is licensed. No song file belongs in this repository until its licence is confirmed there.
 
-To try a song first, open **Locker**, then **Replay songs**, and add the file from your own computer. The game finds the drop and lines the shot up with it. The file stays in your browser. This section is switched off on the live site.
+To add a licensed song, install ffmpeg and run `npm run add:song -- "path/to/song.mp3"`. It finds the drop, saves the part the replay needs in `public/music/` and prints a line for `config/songs.ts`. Fill in the title, artist and licence there. If the drop is wrong, run it again with the right second at the end. The game never plays a song that has no licence filled in.
 
 ## Correct a goal in the editor
 

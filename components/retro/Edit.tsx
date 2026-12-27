@@ -7,7 +7,7 @@ import type { Kit } from "@/lib/game/career";
 import { buildEdit, editAt } from "@/lib/game/edit";
 import { playTune, tuneFor } from "@/lib/game/music";
 import { points, type Round } from "@/lib/game/score";
-import { playSong, songFor } from "@/lib/game/songs";
+import { songFor } from "@/lib/game/songs";
 import { sound } from "@/lib/game/sound";
 import type { Goal } from "@/lib/goals/schema";
 import type { Scene3D } from "@/lib/three/scene";
@@ -84,7 +84,7 @@ export function Edit({ goal, round, turn, night, kit, onDone }: Props) {
         timer = window.setTimeout(() => {
           if (gone) return;
           start = performance.now();
-          hush = song ? playSong(song.id, edit) : playTune(tuneFor(turn), edit);
+          hush = song ? song.play(edit) : playTune(tuneFor(turn), edit);
           setRolling(true);
           frame = requestAnimationFrame(loop);
         }, Math.max(SPLASH - (performance.now() - opened), 0));

@@ -20,7 +20,6 @@ import { Locker } from "./Locker";
 import { Match } from "./Match";
 import { Quick, type QuickMode } from "./Quick";
 import { type Ended, Results } from "./Results";
-import { Songs } from "./Songs";
 import { Stats } from "./Stats";
 import { type Day, loadAlbum, loadCareer, loadDays, loadNight, loadProgress, localDate, saveCareer, saveDay, saveNight, saveProgress, saveSticker, type Sticker, streak } from "./storage";
 
@@ -41,7 +40,7 @@ type Game = ({ type: "match" } & Omit<Ended, "rounds"> & { date?: string }) | { 
 /**
  * `goals` is every goal in the album. Each day's five are dealt from it.
  * `clips` plays the official video inside the page. Some places the preview is shown do not allow that, so there it is a link.
- * `tryout` lets you load your own song files for the replays and play today's five again. Never switch it on for the live site.
+ * `tryout` lets you play today's five again. Never switch it on for the live site.
  */
 export function RetroGame({ goals: all, clips = true, tryout = false }: { goals: Goal[]; clips?: boolean; tryout?: boolean }) {
   const [page, setPage] = useState<Page>("play");
@@ -65,7 +64,7 @@ export function RetroGame({ goals: all, clips = true, tryout = false }: { goals:
     setToday(loadProgress() ?? saved.find((d) => d.date === localDate() && !d.late));
     setNight(loadNight());
     setQuiet(isMuted());
-    if (tryout) void loadSongs();
+    loadSongs();
     const code = new URLSearchParams(location.search).get("c");
     if (code) setDared(readCode(code, all));
     // A page left open overnight moves on to the new day.
@@ -76,7 +75,7 @@ export function RetroGame({ goals: all, clips = true, tryout = false }: { goals:
       document.removeEventListener("visibilitychange", check);
       clearInterval(id);
     };
-  }, [all, tryout]);
+  }, [all]);
 
   const goals = useMemo(() => {
     // A day that has been started keeps its goals, even if new ones have been added since.
@@ -251,9 +250,7 @@ export function RetroGame({ goals: all, clips = true, tryout = false }: { goals:
           </button>
         </main>
       ) : page === "locker" ? (
-        <Locker career={career} points={earned} onPick={change}>
-          {tryout && <Songs />}
-        </Locker>
+        <Locker career={career} points={earned} onPick={change} />
       ) : page === "stats" ? (
         <Stats days={days} best={career} onPlay={() => go("play")} />
       ) : page === "how" ? (

@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "add:song": "tsx scripts/add-song.ts",
     "check:goals": "tsx scripts/check-goals.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",

@@ -1,14 +1,13 @@
 "use client";
 
-import type { ReactNode } from "react";
 import { BALLS, type Career, RANKS, rankFor, TRAILS } from "@/lib/game/career";
 import { Icon } from "./icons";
 import { BigBall } from "./Spinner";
 
-type Props = { career: Career; points: number; onPick: (change: Partial<Career>) => void; children?: ReactNode };
+type Props = { career: Career; points: number; onPick: (change: Partial<Career>) => void };
 
 /** The player's rank, and the balls and shot lines it has unlocked. They show up in every goal. */
-export function Locker({ career, points, onPick, children }: Props) {
+export function Locker({ career, points, onPick }: Props) {
   const rank = rankFor(points);
   const ball = BALLS.find((b) => b.id === career.ball && b.rank <= rank.index) ?? BALLS[0];
   const trail = TRAILS.find((t) => t.id === career.trail && t.rank <= rank.index) ?? TRAILS[0];
@@ -82,7 +81,6 @@ export function Locker({ career, points, onPick, children }: Props) {
           ))}
         </ol>
       </section>
-      {children}
     </main>
   );
 }
