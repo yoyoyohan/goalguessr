@@ -23,6 +23,15 @@ export function createEditCamera(goal: CompiledGoal) {
   const far = Math.hypot(ax, az) || 1;
   const away = [ax / far, az / far];
 
+  /** Which way the close-up stands from the strike, seen from above. */
+  const closeUp = (s: number): [number, number] => [away[1] * s * 0.9 + away[0] * 0.45, -away[0] * s * 0.9 + away[1] * 0.45];
+  /** How far the ball shows beside the scorer from there. */
+  const beside = ([x, z]: [number, number]) => Math.abs((spot.x - body.x) * z - (spot.y - body.y) * x) / Math.hypot(x, z);
+  let close = closeUp(side);
+  const behind = (spot.x - body.x) * close[0] + (spot.y - body.y) * close[1] < 0;
+  // The scorer's head would hide a header from this side, so film it from the other one.
+  if (spot.z > 1.2 && behind && beside(close) < 0.5 && beside(closeUp(-side)) > beside(close)) close = closeUp(-side);
+
   /** Between the scorer and the ball, without the wobble of each touch. */
   const middle = (t: number): V3 => {
     let [x, z] = [0, 0];
@@ -53,7 +62,7 @@ export function createEditCamera(goal: CompiledGoal) {
     }
     if (camera === "tight") {
       const reach = (4.6 - 0.7 * u) * (back > 1 ? 1.6 : 1);
-      return { eye: [spot.x + (away[1] * side * 0.9 + away[0] * 0.45) * reach, 0.7, spot.y + (-away[0] * side * 0.9 + away[1] * 0.45) * reach], look: [(spot.x + body.x) / 2, 0.95 + clamp(b.z, 0, 2) * 0.4, (spot.y + body.y) / 2], lens: 40 };
+      return { eye: [spot.x + close[0] * reach, 0.7, spot.y + close[1] * reach], look: [(spot.x + body.x) / 2, 0.95 + clamp(b.z, 0, 2) * 0.4, (spot.y + body.y) / 2], lens: 40 };
     }
     if (camera === "flight") {
       const eye: V3 = [spot.x + away[0] * 5 * back - away[1] * 1.6 * side, 1.9, spot.y + away[1] * 5 * back + away[0] * 1.6 * side];
